@@ -8,10 +8,10 @@
 
 Made from:
 
-- `giraffe.py`: the giraffe, a Blender scene rendered with Cycles to `peek.png` (transparent background). It is a
-  realistic head and neck, bent down to look at what is in front of it, with fur, a ragged mane, tufted ossicones,
-  lashes and a reticulated coat: `Blender -b --factory-startup --python giraffe.py -- "$PWD/peek.png" 1400 160`. The
-  last number is the samples; 24–48 is enough for a quick look.
+- `giraffe.py`: renders the toy giraffe of a `.blend` file with Cycles to `peek.png` (transparent background). The
+  giraffe leans forward and turns to look down at what is in front of it. The model is not kept in this repository:
+  `Blender -b --factory-startup --disable-autoexec <giraffe.blend> --python giraffe.py -- "$PWD/peek.png" 1400 200`.
+  The last number is the samples; 32–48 is enough for a quick look.
 - `card.html`: the giraffe peeking from behind a board (on the icon, one card) at a card that lacks fields, and the
   text. Use `?layout=social`, `?layout=banner` or `?layout=icon`.
 - `shoot.mjs`: shoots every layout with headless Chrome at its exact size: `node shoot.mjs`.
