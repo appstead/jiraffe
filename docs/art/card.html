@@ -16,7 +16,7 @@
   .giraffe { position: absolute; filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.5)); }
   /* The board stands in front of the giraffe: only its head shows above it. */
   .board { position: absolute; display: flex; gap: 14px; padding: 14px; border-radius: 16px 16px 0 0; transform-origin: left top;
-    background: linear-gradient(180deg, rgba(24, 35, 54, 0.97), rgba(14, 21, 33, 0.98)); border: 1px solid rgba(120, 160, 220, 0.22); border-bottom: 0;
+    background: linear-gradient(180deg, #182336, #0e1521); border: 1px solid rgba(120, 160, 220, 0.22); border-bottom: 0;
     box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
   .col { width: 176px; display: flex; flex-direction: column; gap: 10px; }
   .col h3 { margin: 2px 4px 0; font-size: 12px; letter-spacing: 0.08em; color: #8b9bb3; font-weight: 700; display: flex; gap: 6px; align-items: center; }
@@ -48,8 +48,8 @@
   .icon { position: relative; width: 512px; height: 512px; border-radius: 112px; overflow: hidden;
     background: radial-gradient(circle at 30% 22%, #2a7fff 0%, #0c54c8 45%, #082e73 100%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); }
   .icon .giraffe { filter: drop-shadow(0 14px 18px rgba(0, 20, 60, 0.5)); }
-  .icon .front { position: absolute; left: -40px; right: 36px; top: 340px; height: 260px; border-radius: 30px; background: #f4f7fb;
-    box-shadow: 0 -12px 30px rgba(0, 20, 60, 0.45); padding: 34px 36px 34px 112px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; }
+  .icon .front { position: absolute; left: -40px; right: 36px; top: 356px; height: 260px; border-radius: 30px; background: #f4f7fb;
+    box-shadow: 0 -12px 30px rgba(0, 20, 60, 0.45); padding: 28px 36px 34px 112px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; }
   .icon .front i { display: block; height: 22px; border-radius: 11px; background: #c5d1e2; }
   .icon .front i.s { width: 58%; }
   .icon .front .m { display: flex; gap: 14px; }
@@ -65,14 +65,14 @@
   if (layout === 'icon') {
     // The head peeks over one card, looking at the fields it lacks.
     root.innerHTML = `<div class="icon">
-      <img class="giraffe" src="peek.png" alt="" style="left:-78px;top:-59px;width:640px">
+      <img class="giraffe" src="peek.png" alt="" style="left:-200px;top:-26px;width:760px">
       <div class="front"><i></i><i class="s"></i><div class="m"><span></span><span></span></div></div></div>`;
     return;
   }
   // Layouts: the social card (1280×640) and the README banner (1280×400).
   const L = {
-    social: { w: 1280, h: 640, giraffe: { x: 16, y: -31, size: 560 }, board: { x: -24, pad: 64, y: 318, scale: 1 }, text: { x: 676, y: 160, name: 132, tag: 29, chip: 18, gap: 26 } },
-    banner: { w: 1280, h: 400, giraffe: { x: 77, y: -38, size: 380 }, board: { x: 40, pad: 14, y: 196, scale: 0.84 }, text: { x: 640, y: 82, name: 120, tag: 24, chip: 16, gap: 20 } },
+    social: { w: 1280, h: 640, giraffe: { x: -76, y: 46, size: 600 }, board: { x: -24, pad: 64, y: 318, scale: 1 }, text: { x: 676, y: 160, name: 132, tag: 29, chip: 18, gap: 26 } },
+    banner: { w: 1280, h: 400, giraffe: { x: 49, y: 20, size: 380 }, board: { x: 40, pad: 14, y: 196, scale: 0.84 }, text: { x: 640, y: 82, name: 120, tag: 24, chip: 16, gap: 20 } },
   }[layout];
   const card = ({ key, title, missing = [], labels = [], who = '', est = '', bug = false, look = false }) =>
     `<div class="tc${missing.length ? ' warn' : ''}${look ? ' look' : ''}"><div class="t">${title}</div>` +
