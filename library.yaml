@@ -1,0 +1,31 @@
+# jiraffe as a Claudestrator plugin: its two pages in the dashboard, under a "Jira" item of the side rail, served by
+# its own program, and the scenario that checks whether an issue is ready to start.
+plugin:
+  name: jiraffe
+  description: A Jira board with AI agents. Columns and cards as in Jira, filters, the empty fields of each card, which agents fill for you to review.
+  requires: [plugin, plugin-pages]
+  backend: { script: dist/src/cli.js, args: [serve, --embed] }
+  menu: { title: Jira, icon: jira }
+  pages:
+    - { id: board, title: Board, icon: list }
+    - { id: mine, title: My work, icon: user }
+  settings:
+    - { label: Groomer's model, path: agents.ticket-groomer.model, type: model }
+
+agents:
+  ticket-groomer:
+    description: Reads a Jira issue and the code it touches, and reports whether a developer can start on it, criterion by criterion. Read-only.
+    output: readiness
+    model: sonnet
+    effort: medium
+    tools: [Read, Grep, Glob, Bash]
+    mcp: false
+    color: yellow
+    instructions: { mode: replace, file: ./prompts/ticket-groomer.md }
+
+scenarios:
+  jiraffe-groom:
+    label: Ready to start?
+    description: Checks the issue against a definition of ready (clear goal, testable criteria, scope, dependencies, estimate) and the code it touches. Changes nothing.
+    agents:
+      - ticket-groomer
