@@ -3,36 +3,39 @@
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --w: 1280px; --h: 640px; }
   html, body { margin: 0; padding: 0; background: transparent; }
-  .card { position: relative; width: var(--w); height: var(--h); overflow: hidden;
+  .card { position: relative; overflow: hidden;
     background:
-      radial-gradient(ellipse 55% 70% at 24% 38%, rgba(38, 132, 255, 0.24), transparent 70%),
+      radial-gradient(ellipse 55% 70% at 26% 30%, rgba(38, 132, 255, 0.26), transparent 70%),
       radial-gradient(ellipse 45% 55% at 88% 92%, rgba(245, 165, 36, 0.10), transparent 70%),
       linear-gradient(160deg, #0f1726 0%, #0a0f18 60%, #080b12 100%);
     font-family: "Avenir Next", "SF Pro Display", -apple-system, sans-serif; color: #e6edf3; }
   .grid { position: absolute; inset: 0; opacity: 0.35;
     background-image: linear-gradient(rgba(76, 154, 255, 0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(76, 154, 255, 0.10) 1px, transparent 1px);
-    background-size: 40px 40px; mask-image: radial-gradient(ellipse 70% 80% at 30% 50%, #000 30%, transparent 80%); }
-  .board { position: absolute; display: flex; gap: 14px; transform-origin: left top; }
-  .col { width: 168px; padding: 10px; border-radius: 12px; background: rgba(22, 32, 48, 0.82); border: 1px solid rgba(120, 160, 220, 0.16);
-    display: flex; flex-direction: column; gap: 9px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
-  .col h3 { margin: 0 2px 2px; font-size: 11px; letter-spacing: 0.08em; color: #8b9bb3; font-weight: 700; display: flex; gap: 6px; align-items: center; }
-  .col h3 i { font-style: normal; background: rgba(139, 155, 179, 0.18); border-radius: 999px; padding: 0 6px; }
-  .tc { border-radius: 8px; background: #1b2638; border: 1px solid rgba(120, 160, 220, 0.14); padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; }
+    background-size: 40px 40px; mask-image: radial-gradient(ellipse 70% 80% at 30% 40%, #000 30%, transparent 80%); }
+  .giraffe { position: absolute; filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.5)); }
+  /* The board stands in front of the giraffe: only its head shows above it. */
+  .board { position: absolute; display: flex; gap: 14px; padding: 14px; border-radius: 16px 16px 0 0; transform-origin: left top;
+    background: linear-gradient(180deg, rgba(24, 35, 54, 0.97), rgba(14, 21, 33, 0.98)); border: 1px solid rgba(120, 160, 220, 0.22); border-bottom: 0;
+    box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+  .col { width: 176px; display: flex; flex-direction: column; gap: 10px; }
+  .col h3 { margin: 2px 4px 0; font-size: 12px; letter-spacing: 0.08em; color: #8b9bb3; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+  .col h3 i { font-style: normal; background: rgba(139, 155, 179, 0.18); border-radius: 999px; padding: 0 7px; }
+  .tc { border-radius: 9px; background: #1d293d; border: 1px solid rgba(120, 160, 220, 0.16); padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); }
   .tc.warn { border-left: 3px solid #f5a524; }
-  .tc .t { height: 7px; border-radius: 4px; background: #c9d4e3; opacity: 0.85; }
-  .tc .t.s { width: 62%; }
+  .tc.look { box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.35), 0 0 26px rgba(245, 165, 36, 0.22), 0 4px 10px rgba(0, 0, 0, 0.25); }
+  .tc .t { font-size: 13px; line-height: 1.3; color: #dfe7f2; font-weight: 600; }
   .tc .m { display: flex; gap: 5px; flex-wrap: wrap; }
-  .tc .m span { font-size: 9px; color: #f5c46b; border: 1px dashed rgba(245, 165, 36, 0.7); border-radius: 4px; padding: 0 4px; line-height: 14px; }
-  .tc .f { display: flex; align-items: center; gap: 6px; font-size: 9px; color: #7d8ea8; font-weight: 700; }
-  .tc .f b { width: 9px; height: 9px; border-radius: 2px; background: #36b37e; }
+  .tc .m span { font-size: 10px; color: #f5c46b; border: 1px dashed rgba(245, 165, 36, 0.75); border-radius: 4px; padding: 0 5px; line-height: 16px; }
+  .tc .l { display: flex; gap: 5px; }
+  .tc .l span { font-size: 10px; color: #c6b3ff; background: rgba(140, 110, 255, 0.18); border-radius: 4px; padding: 0 6px; line-height: 16px; }
+  .tc .f { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #7d8ea8; font-weight: 700; }
+  .tc .f b { width: 10px; height: 10px; border-radius: 2px; background: #36b37e; }
   .tc .f b.bug { background: #e5493a; }
-  .tc .f u { margin-left: auto; width: 15px; height: 15px; border-radius: 50%; background: #4c9aff; text-decoration: none; }
-  .tc .f u.o { background: #c77d2e; }
-  .tc .f u.g { background: #3d9d5d; }
-  .tc .f u.n { background: transparent; border: 1px dashed #6d7f99; }
-  .giraffe { position: absolute; filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.55)); }
+  .tc .f em { margin-left: auto; font-style: normal; background: rgba(139, 155, 179, 0.18); border-radius: 4px; padding: 0 5px; }
+  .tc .f u { width: 17px; height: 17px; border-radius: 50%; background: #4c9aff; }
+  .tc .f u.o { background: #c77d2e; } .tc .f u.g { background: #3d9d5d; } .tc .f u.n { background: transparent; border: 1px dashed #6d7f99; }
   .text { position: absolute; display: flex; flex-direction: column; }
   .name { font-weight: 800; letter-spacing: -0.03em; line-height: 0.9; margin: 0;
     background: linear-gradient(180deg, #ffffff 0%, #cfe0f7 55%, #8fb6ec 100%); -webkit-background-clip: text; color: transparent;
@@ -42,11 +45,15 @@
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
   .chip { padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(121, 180, 255, 0.35); background: rgba(38, 132, 255, 0.10); color: #a9cdff; font-weight: 600; }
   .chip.warm { border-color: rgba(245, 165, 36, 0.45); background: rgba(245, 165, 36, 0.10); color: #ffcf7f; }
-  /* The icon: the head on a rounded square, cards behind it. */
   .icon { position: relative; width: 512px; height: 512px; border-radius: 112px; overflow: hidden;
-    background: radial-gradient(circle at 30% 25%, #2a7fff 0%, #0c54c8 45%, #082e73 100%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); }
-  .icon .tile { position: absolute; border-radius: 16px; background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.18); }
-  .icon img { position: absolute; left: -16px; top: 6px; width: 560px; filter: drop-shadow(0 16px 22px rgba(0, 20, 60, 0.55)); }
+    background: radial-gradient(circle at 30% 22%, #2a7fff 0%, #0c54c8 45%, #082e73 100%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); }
+  .icon .giraffe { filter: drop-shadow(0 14px 18px rgba(0, 20, 60, 0.5)); }
+  .icon .front { position: absolute; left: -40px; right: 36px; top: 318px; height: 260px; border-radius: 30px; background: #f4f7fb;
+    box-shadow: 0 -12px 30px rgba(0, 20, 60, 0.45); padding: 34px 36px 34px 112px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; }
+  .icon .front i { display: block; height: 22px; border-radius: 11px; background: #c5d1e2; }
+  .icon .front i.s { width: 58%; }
+  .icon .front .m { display: flex; gap: 14px; }
+  .icon .front .m span { width: 120px; height: 28px; border-radius: 8px; border: 4px dashed #f5a524; }
 </style>
 </head>
 <body>
@@ -56,28 +63,31 @@
   const layout = new URLSearchParams(location.search).get('layout') || 'social';
   const root = document.getElementById('root');
   if (layout === 'icon') {
+    // The head peeks over one card, looking at the fields it lacks.
     root.innerHTML = `<div class="icon">
-      <div class="tile" style="left:292px;top:56px;width:150px;height:98px"></div>
-      <div class="tile" style="left:330px;top:172px;width:132px;height:86px;opacity:.7"></div>
-      <div class="tile" style="left:52px;top:330px;width:120px;height:80px;opacity:.55"></div>
-      <img src="head.png" alt=""></div>`;
+      <img class="giraffe" src="peek.png" alt="" style="left:-160px;top:-37px;width:760px">
+      <div class="front"><i></i><i class="s"></i><div class="m"><span></span><span></span></div></div></div>`;
     return;
   }
   // Layouts: the social card (1280×640) and the README banner (1280×400).
   const L = {
-    social: { w: 1280, h: 640, giraffe: { x: -85, y: -10, size: 640 }, board: { x: 318, y: 330, scale: 0.8 }, text: { x: 672, y: 150, name: 132, tag: 29, chip: 18, gap: 26 } },
-    banner: { w: 1280, h: 400, giraffe: { x: -10, y: -18, size: 430 }, board: { x: 268, y: 150, scale: 0.66 }, text: { x: 600, y: 82, name: 120, tag: 24, chip: 16, gap: 20 } },
+    social: { w: 1280, h: 640, giraffe: { x: -53, y: -10, size: 660 }, board: { x: -24, pad: 64, y: 318, scale: 1 }, text: { x: 676, y: 160, name: 132, tag: 29, chip: 18, gap: 26 } },
+    banner: { w: 1280, h: 400, giraffe: { x: 46, y: -6, size: 420 }, board: { x: 40, pad: 14, y: 196, scale: 0.84 }, text: { x: 640, y: 82, name: 120, tag: 24, chip: 16, gap: 20 } },
   }[layout];
-  const card = (title, missing = [], who = '', bug = false) =>
-    `<div class="tc${missing.length ? ' warn' : ''}"><div class="t"></div><div class="t s"></div>${missing.length ? `<div class="m">${missing.map((m) => `<span>no ${m}</span>`).join('')}</div>` : ''}<div class="f"><b class="${bug ? 'bug' : ''}"></b>${title}<u class="${who}"></u></div></div>`;
-  const col = (name, cards) => `<div class="col"><h3>${name} <i>${cards.length}</i></h3>${cards.join('')}</div>`;
-  root.innerHTML = `<div class="card" style="--w:${L.w}px;--h:${L.h}px">
+  const card = ({ key, title, missing = [], labels = [], who = '', est = '', bug = false, look = false }) =>
+    `<div class="tc${missing.length ? ' warn' : ''}${look ? ' look' : ''}"><div class="t">${title}</div>` +
+    (labels.length ? `<div class="l">${labels.map((l) => `<span>${l}</span>`).join('')}</div>` : '') +
+    (missing.length ? `<div class="m">${missing.map((m) => `<span>no ${m}</span>`).join('')}</div>` : '') +
+    `<div class="f"><b class="${bug ? 'bug' : ''}"></b>${key}${est ? `<em>${est}</em>` : '<em style="visibility:hidden">0</em>'}<u class="${who}"></u></div></div>`;
+  const col = (name, cards) => `<div class="col"><h3>${name} <i>${cards.length}</i></h3>${cards.map(card).join('')}</div>`;
+  root.innerHTML = `<div class="card" style="width:${L.w}px;height:${L.h}px">
     <div class="grid"></div>
-    <div class="board" style="left:${L.board.x}px;top:${L.board.y}px;transform:scale(${L.board.scale})">
-      ${col('TO DO', [card('APP-13', ['description', 'estimate'], 'n'), card('APP-11', [], 'o')])}
-      ${col('IN PROGRESS', [card('APP-12', ['AC'], '', true), card('APP-16', [], 'g')])}
+    <img class="giraffe" src="peek.png" alt="" style="left:${L.giraffe.x}px;top:${L.giraffe.y}px;width:${L.giraffe.size}px">
+    <div class="board" style="left:${L.board.x}px;top:${L.board.y}px;height:${(L.h - L.board.y) / L.board.scale + 20}px;padding-left:${L.board.pad}px;box-sizing:border-box;transform:scale(${L.board.scale})">
+      ${col('TO DO', [{ key: 'APP-11', title: 'Export invoices as CSV', labels: ['Billing v2'], who: 'o', est: '3' }, { key: 'APP-18', title: 'Audit log for admins', who: 'g', est: '5' }])}
+      ${col('IN PROGRESS', [{ key: 'APP-13', title: 'Dark mode for settings', missing: ['description', 'AC', 'estimate'], who: 'n', look: true }, { key: 'APP-16', title: 'Webhook retries', who: 'g', est: '2' }])}
+      ${col('DONE', [{ key: 'APP-12', title: 'Login fails on Safari 17', bug: true, est: '1' }, { key: 'APP-15', title: 'Upgrade Node to 22', who: 'o', est: '2' }])}
     </div>
-    <img class="giraffe" src="giraffe.png" alt="" style="left:${L.giraffe.x}px;top:${L.giraffe.y}px;width:${L.giraffe.size}px">
     <div class="text" style="left:${L.text.x}px;top:${L.text.y}px;gap:${L.text.gap}px">
       <h1 class="name" style="font-size:${L.text.name}px">jira<b>ffe</b></h1>
       <p class="tag" style="font-size:${L.text.tag}px">Your Jira board, seen from above,<br>with AI agents that fill in what cards lack.</p>

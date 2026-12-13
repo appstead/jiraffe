@@ -8,10 +8,10 @@
 
 Made from:
 
-- `giraffe.py`: the giraffe, a Blender scene with patches shaped like cards (Chebyshev Voronoi). It is rendered with a
-  transparent background, whole to `giraffe.png` and its head to `head.png`:
-  `Blender -b --factory-startup --python giraffe.py -- "$PWD/giraffe.png" 1100 full`, then
-  `… -- "$PWD/head.png" 1200 head`.
-- `card.html`: the giraffe, a small board with the chips of what its cards lack, and the text. Use
-  `?layout=social`, `?layout=banner` or `?layout=icon`.
+- `giraffe.py`: the giraffe, a Blender scene with patches shaped like cards (Chebyshev Voronoi), rendered with a
+  transparent background. Every picture uses `peek.png`, the giraffe with its head bent down over what is in front of
+  it: `Blender -b --factory-startup --python giraffe.py -- "$PWD/peek.png" 1400 peek`. The modes `full` (the whole
+  animal) and `head` render the other poses.
+- `card.html`: the giraffe peeking from behind a board (on the icon, one card) at a card that lacks fields, and the
+  text. Use `?layout=social`, `?layout=banner` or `?layout=icon`.
 - `shoot.mjs`: shoots every layout with headless Chrome at its exact size: `node shoot.mjs`.

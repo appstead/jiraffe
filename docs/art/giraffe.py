@@ -1,5 +1,6 @@
 # jiraffe's giraffe: a stylized giraffe whose patches are cards (rectangular cells), rendered with a transparent
-# background. `-- <out.png> <size> full|head`: the whole animal, or its head for the icon.
+# background. `-- <out.png> <size> full|head|peek`: the whole animal, its head, or its head bent down over something
+# in front of it (the cards it peeks at), its neck to be hidden behind them.
 import math
 import sys
 
@@ -119,16 +120,29 @@ def limb(a, b, r1, r2, keep=None):
 ell((0, 0, 2.3), (1.1, 0.5, 0.56), rot=(0, math.radians(-9), 0))
 ell((0.72, 0, 2.48), (0.55, 0.47, 0.58))
 ell((-0.78, 0, 2.2), (0.48, 0.45, 0.5))
-# The neck and the head, its nose a little down.
+# The neck and the head, its nose a little down; peeking, the head bends further down at the top of the neck.
+TILT = math.radians(48) if MODE == 'peek' else 0.0
+PIVOT = Vector((1.72, 0, 4.5))
+
+
+def h(p):
+    q = Vector(p) - PIVOT
+    return PIVOT + Vector((q.x * math.cos(TILT) + q.z * math.sin(TILT), q.y, -q.x * math.sin(TILT) + q.z * math.cos(TILT)))
+
+
+def hr(rot):
+    return (rot[0], rot[1] + TILT, rot[2])
+
+
 limb((0.78, 0, 2.6), (1.72, 0, 4.5), 0.36, 0.15)
-ell((1.8, 0, 4.68), (0.23, 0.17, 0.2))
-limb((1.8, 0, 4.68), (2.42, 0, 4.42), 0.19, 0.12)
-ell((2.42, 0, 4.42), (0.15, 0.12, 0.12))
+ell(h((1.8, 0, 4.68)), (0.23, 0.17, 0.2), rot=hr((0, 0, 0)))
+limb(h((1.8, 0, 4.68)), h((2.42, 0, 4.42)), 0.19, 0.12)
+ell(h((2.42, 0, 4.42)), (0.15, 0.12, 0.12))
 for s in (-1, 1):
-    ell((1.74, s * 0.24, 4.85), (0.05, 0.15, 0.06), rot=(s * 0.35, 0, s * 0.25))
-    limb((1.84, s * 0.08, 4.84), (1.8, s * 0.12, 5.14), 0.04, 0.032)
-    ell((1.8, s * 0.12, 5.16), (0.055, 0.055, 0.05), keep=DARK)
-    ell((1.95, s * 0.135, 4.76), (0.04, 0.035, 0.04), keep=EYE)
+    ell(h((1.74, s * 0.24, 4.85)), (0.05, 0.15, 0.06), rot=hr((s * 0.35, 0, s * 0.25)))
+    limb(h((1.84, s * 0.08, 4.84)), h((1.8, s * 0.12, 5.14)), 0.04, 0.032)
+    ell(h((1.8, s * 0.12, 5.16)), (0.055, 0.055, 0.05), keep=DARK)
+    ell(h((1.95, s * 0.135, 4.76)), (0.04, 0.035, 0.04), rot=hr((0, 0, 0)), keep=EYE)
 # Legs: walking, the near front leg forward. (hip, knee, foot)
 LEGS = [((0.78, -0.2, 2.0), (0.92, -0.22, 1.0), (1.08, -0.22, 0.1)), ((0.72, 0.2, 2.0), (0.7, 0.22, 1.0), (0.62, 0.22, 0.1)),
         ((-0.82, -0.2, 2.05), (-0.98, -0.22, 1.05), (-0.78, -0.22, 0.1)), ((-0.85, 0.2, 2.05), (-0.95, 0.22, 1.05), (-1.05, 0.22, 0.1))]
@@ -160,7 +174,7 @@ skin = bpy.context.object
 skin.data.materials.append(COAT)
 rm = skin.modifiers.new('remesh', 'REMESH')
 rm.mode = 'VOXEL'
-rm.voxel_size = 0.012 if MODE == 'head' else 0.018
+rm.voxel_size = 0.012 if MODE in ('head', 'peek') else 0.018
 sm = skin.modifiers.new('smooth', 'CORRECTIVE_SMOOTH')
 sm.iterations = 12
 sm.smooth_type = 'LENGTH_WEIGHTED'
@@ -169,7 +183,7 @@ skin.modifiers.new('subdivide', 'SUBSURF').render_levels = 1
 bpy.ops.object.shade_smooth()
 for o in [skin, *extras]:
     o.parent = rig
-rig.rotation_euler = (0, 0, math.radians(-28))
+rig.rotation_euler = (0, 0, math.radians(-42 if MODE == 'peek' else -28))
 bpy.context.view_layer.update()
 
 cam_data = bpy.data.cameras.new('cam')
@@ -179,6 +193,10 @@ if MODE == 'head':
     target = rig.matrix_world @ Vector((2.05, 0, 4.72))
     cam_data.lens = 85
     cam.location = target + Vector((1.2, -3.6, 0.35))
+elif MODE == 'peek':
+    target = rig.matrix_world @ h(Vector((1.95, 0, 4.45))) - Vector((0, 0, 0.6))
+    cam_data.lens = 60
+    cam.location = target + Vector((0.35, -5.0, 1.1))
 else:
     target = rig.matrix_world @ Vector((0.55, 0, 2.72))
     cam_data.lens = 55
@@ -196,7 +214,7 @@ def light(name, loc, energy, color, size):
     scene.collection.objects.link(o)
 
 
-k = 0.6 if MODE == 'head' else 1.0
+k = 0.6 if MODE in ('head', 'peek') else 1.0
 light('key', (-5, -6, 5), 1600 * k, (1.0, 0.88, 0.74), 4)
 light('rim', (5, 5, 4), 2200 * k, (0.42, 0.66, 1.0), 3)
 light('rim2', (-5, 5, 1), 1200 * k, (0.42, 0.66, 1.0), 3)
