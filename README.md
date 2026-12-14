@@ -65,4 +65,7 @@ in the dashboard's theme, served by the same server as the plugin's backend (`ji
 `jiraffe-groom` (*Ready to start?*). It checks an issue against a definition of ready and against the code it touches,
 and reports gaps with the text to add to the issue. It changes nothing.
 
+There, each card has a ⋯ menu: *Start deliver* and *Start check readiness* start Claudestrator's *Deliver* and *Check
+readiness* on the card's issue, once you confirm. The task appears in the dashboard's Tasks and in jiraffe's runs.
+
 See `docs/plans/jiraffe-plan.md` for the design.

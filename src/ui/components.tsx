@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   history: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2',
+  more: 'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2zM19 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
 };
 
 export function Icon({ name, size = 16 }: { name: string; size?: number }) {
@@ -38,11 +39,15 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
   );
 }
 
-/** A button that opens a panel under it; a click outside or Escape closes it. */
-export function Menu({ label, children, title }: { label: ComponentChildren; children: (close: () => void) => ComponentChildren; title?: string }) {
+/**
+ * A button that opens a panel under it; a click outside or Escape closes it. `compact`: an icon button whose panel
+ * floats over the page, for a menu inside a list that scrolls (a card in its column), which would cut it off.
+ */
+export function Menu({ label, children, title, compact = false }: { label: ComponentChildren; children: (close: () => void) => ComponentChildren; title?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   const [left, setLeft] = useState(false);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Measured once it is drawn: it opens upwards when the window has no room under it and more above, and from its
@@ -52,7 +57,12 @@ export function Menu({ label, children, title }: { label: ComponentChildren; chi
     const at = wrap.current.getBoundingClientRect();
     const box = panel.current.getBoundingClientRect();
     const below = window.innerHeight - at.bottom;
-    setUp(box.height + 12 > below && at.top > below);
+    const goUp = box.height + 12 > below && at.top > below;
+    if (compact) {
+      setAt({ top: goUp ? at.top - box.height - 4 : at.bottom + 4, left: Math.max(8, Math.min(at.right - box.width, window.innerWidth - box.width - 8)) });
+      return;
+    }
+    setUp(goUp);
     setLeft(at.right - box.width < 8);
   }, [open]);
   useEffect(() => {
@@ -63,28 +73,39 @@ export function Menu({ label, children, title }: { label: ComponentChildren; chi
     const esc = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOpen(false);
     };
+    // A floating panel stays where it was drawn: what scrolls under it, or a new size of the window, closes it.
+    const moved = (e: Event): void => {
+      if (!panel.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener('mousedown', away);
     document.addEventListener('keydown', esc);
+    if (compact) {
+      document.addEventListener('scroll', moved, true);
+      window.addEventListener('resize', moved);
+    }
     return () => {
       document.removeEventListener('mousedown', away);
       document.removeEventListener('keydown', esc);
+      document.removeEventListener('scroll', moved, true);
+      window.removeEventListener('resize', moved);
     };
   }, [open]);
   const toggle = (): void => {
     if (!open) {
       setUp(false);
       setLeft(false);
+      setAt(null);
     }
     setOpen(!open);
   };
   return (
     <div class="menu-wrap" ref={wrap}>
-      <button class="btn sm" onClick={toggle} aria-expanded={open} aria-haspopup="menu" title={title}>
+      <button class={compact ? 'btn sm ghost icon' : 'btn sm'} onClick={toggle} aria-expanded={open} aria-haspopup="menu" title={title} aria-label={compact ? title : undefined}>
         {label}
-        <Icon name="down" size={13} />
+        {!compact && <Icon name="down" size={13} />}
       </button>
       {open && (
-        <div class={`menu ${up ? 'up' : ''} ${left ? 'left' : ''}`} role="menu" ref={panel}>
+        <div class={`menu ${compact ? 'float' : ''} ${up ? 'up' : ''} ${left ? 'left' : ''}`} role="menu" ref={panel} style={compact ? (at ? { top: `${at.top}px`, left: `${at.left}px` } : { visibility: 'hidden' }) : undefined}>
           {children(() => setOpen(false))}
         </div>
       )}

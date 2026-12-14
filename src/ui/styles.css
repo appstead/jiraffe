@@ -146,6 +146,8 @@ select.input { padding-right: 28px; }
 .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 280px; padding: 4px; border: 1px solid var(--jf-border-strong); border-radius: 10px; font-size: 13px; background: var(--jf-surface-2); box-shadow: var(--jf-shadow); text-align: left; white-space: normal; }
 .menu.up { top: auto; bottom: calc(100% + 4px); }
 .menu.left { right: auto; left: 0; }
+/* Over the page, where Menu measured it: a list that scrolls does not cut it off. */
+.menu.float { position: fixed; right: auto; }
 .menu h6 { margin: 6px 8px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--jf-text-3); }
 .menu-item { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; font-size: 13px; background: transparent; text-align: left; cursor: pointer; }
 .menu-item:hover:not(:disabled) { background: var(--jf-surface-3); }
@@ -245,6 +247,8 @@ textarea.input { resize: vertical; min-height: 64px; line-height: 1.5; padding-t
 .jcard-missing { display: flex; flex-wrap: wrap; gap: 4px; }
 .miss { padding: 0 6px; border: 1px dashed color-mix(in srgb, var(--jf-warn) 70%, transparent); border-radius: 4px; font-size: 11px; color: var(--jf-warn); }
 .jcard-foot { display: flex; align-items: center; gap: 6px; }
+.jcard-menu { display: inline-flex; margin: -4px -6px -4px 0; }
+.jcard-menu .btn.sm.icon { width: 24px; height: 24px; }
 .jcard-key { font-size: 12px; font-weight: 600; color: var(--jf-text-2); }
 .type-mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font: 700 10px/1 var(--jf-font); background: var(--jf-surface-3); color: var(--jf-text-2); flex: none; }
 .type-mark.ok { background: var(--jf-ok); color: var(--jf-bg); }

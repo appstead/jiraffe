@@ -193,7 +193,7 @@ function App() {
                 <AccountMenu overview={overview} onChange={setConnection} />
               </div>
             )}
-            <BoardPage key={page} page={page} me={connected} onBoard={setBoard} />
+            <BoardPage key={page} page={page} me={connected} tasks={embedded && overview.tools.claudestrator !== null} onBoard={setBoard} />
           </>
         )}
         {connected && <Runs />}
