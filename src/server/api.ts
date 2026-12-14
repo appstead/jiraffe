@@ -1,11 +1,13 @@
 // The page's requests: each method's params narrowed from the request body, then answered by the modules.
 import { CHECK_IDS } from '../shared/agents.js';
 import type { AgentOptions, Check, FieldEdit, Method, Methods, Source, SuggestMode, SuggestRequest, Tools } from '../shared/api.js';
+import { narrowPrefs } from '../shared/prefs.js';
 import type { Account } from './account.js';
 import type { Agents } from './agents.js';
 import { ApiError } from './errors.js';
 import { checkKey } from './jira.js';
 import { arr, obj } from './narrow.js';
+import type { PrefsStore } from './prefs.js';
 
 export type Handlers = { [M in Method]: (params: unknown) => Promise<Methods[M]['result']> };
 
@@ -116,14 +118,20 @@ export interface HandlerDeps {
   account: Account;
   agents: Agents;
   tools: () => Promise<Tools>;
+  prefs: PrefsStore;
 }
 
-export function handlers({ root, version, account, agents, tools }: HandlerDeps): Handlers {
+export function handlers({ root, version, account, agents, tools, prefs }: HandlerDeps): Handlers {
   const jira = () => account.jira();
   return {
     overview: async () => {
-      const [t, connection] = await Promise.all([tools(), account.connection()]);
-      return { root, version, tools: t, connection };
+      const [t, connection, kept] = await Promise.all([tools(), account.connection(), prefs.load()]);
+      return { root, version, tools: t, connection, prefs: kept };
+    },
+    setPrefs: async (p) => {
+      const kept = narrowPrefs(obj(p)['prefs']);
+      await prefs.save(kept);
+      return kept;
     },
     connect: async (p) => {
       const o = obj(p);

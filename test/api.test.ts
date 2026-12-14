@@ -1,17 +1,21 @@
 // The page's requests are narrowed before any module sees them, and an agent's changes reach Jira only confirmed.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import type { Account } from '../src/server/account.js';
 import type { Agents } from '../src/server/agents.js';
 import { fieldEdits, handlers } from '../src/server/api.js';
 import { ApiError } from '../src/server/errors.js';
+import { PrefsStore } from '../src/server/prefs.js';
 
-function deps(over: { agents?: Partial<Agents>; account?: Partial<Account> } = {}) {
+function deps(over: { agents?: Partial<Agents>; account?: Partial<Account>; prefs?: PrefsStore } = {}) {
   const seen: string[] = [];
   const agents = { apply: async () => (seen.push('apply'), { run: {} as never, outcomes: [] }), suggest: async (r: unknown) => (seen.push(JSON.stringify(r)), {} as never), ...over.agents } as unknown as Agents;
   const account = { disconnect: async () => (seen.push('disconnect'), { site: null, email: null, from: null, me: null }), ...over.account } as unknown as Account;
-  return { h: handlers({ root: '/ws', version: '1', account, agents, tools: async () => ({ claude: true, claudestrator: null }) }), seen };
+  return { h: handlers({ root: '/ws', version: '1', account, agents, tools: async () => ({ claude: true, claudestrator: null }), prefs: over.prefs ?? new PrefsStore({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jiraffe-api-')), 'prefs.json') }) }), seen };
 }
 
 const refused = (code: string) => (e: unknown) => e instanceof ApiError && e.code === code;
@@ -41,4 +45,16 @@ test('api: field edits take only known fields with values of their kind', () => 
   for (const bad of [[], [{ field: 'reporter', value: 'x' }], [{ field: 'estimate', value: -1 }], [{ field: 'dueDate', value: '12/01/2026' }], [{ field: 'labels', value: [''] }], [{ field: 'assignee', accountId: 'a b' }]]) {
     assert.throws(() => fieldEdits(bad), ApiError, JSON.stringify(bad));
   }
+});
+
+test('api: the overview has the picks kept, none at first; setPrefs keeps them narrowed and answers what it kept', async () => {
+  const prefs = new PrefsStore({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jiraffe-api-')), 'prefs.json') });
+  const account = { connection: async () => ({ site: null, email: null, from: null, me: null }) } as Partial<Account>;
+  const { h } = deps({ prefs, account });
+  assert.equal((await h.overview({})).prefs, null);
+  const kept = await h.setPrefs({ prefs: { agent: { model: 'opus', effort: 'high' }, grounded: true, required: ['estimate', 'nope'], board: 7, scenario: 'deliver', extra: 1 } });
+  assert.deepEqual(kept, { agent: { model: 'opus', effort: 'high' }, grounded: true, required: ['estimate'], board: 7, scenario: 'deliver' });
+  assert.deepEqual(await prefs.load(), kept);
+  assert.deepEqual((await h.overview({})).prefs, kept);
+  assert.equal((await h.setPrefs({})).board, null, 'no prefs at all: the defaults');
 });

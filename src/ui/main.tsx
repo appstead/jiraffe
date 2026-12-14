@@ -9,6 +9,7 @@ import { BoardPage } from './board';
 import { asks, attempt, confirm, Dialog, Icon, Menu, MenuItem, openIssue, toasts, type Ask, type Toast } from './components';
 import { IssueView } from './issue';
 import { passShortcuts } from './keys';
+import { adoptPrefs, type Prefs } from './prefs';
 import { Runs } from './runs';
 
 const TOKENS_URL = 'https://id.atlassian.com/manage-profile/security/api-tokens';
@@ -18,6 +19,7 @@ interface Overview {
   version: string;
   tools: Tools;
   connection: Connection;
+  prefs: Prefs | null;
 }
 
 export function ConnectForm({ connection, onConnected }: { connection: Connection; onConnected: (c: Connection) => void }) {
@@ -131,7 +133,7 @@ function App() {
   const [board, setBoard] = useState<number | null>(null);
 
   useEffect(() => {
-    call('overview', {}).then(setOverview, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    call('overview', {}).then((o) => (adoptPrefs(o.prefs), setOverview(o)), (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     const offAsk = asks.on(setAsk);
     const offOpen = openIssue.on(setOpened);
     const offToast = toasts.on((t) => {

@@ -1,4 +1,5 @@
 // Cards, boards and issues as the server sends them, each with what a test changes of it.
+import type { Prefs } from '../../src/shared/prefs';
 import type { Board, Card, Connection, Issue, Run } from '../../src/shared/api';
 
 const FILLED: Card['filled'] = { description: true, acceptance: true, estimate: true, components: true, labels: true, assignee: true, priority: true, fixVersions: true, dueDate: true, parent: true };
@@ -38,4 +39,9 @@ export const CONNECTED: Connection = { site: 'https://acme.atlassian.net', email
 
 export function run(over: Partial<Run> = {}): Run {
   return { id: 'r1', kind: 'suggest', engine: 'claude', issue: { key: 'ACME-2', summary: 'Summary of ACME-2', url: 'https://acme.atlassian.net/browse/ACME-2' }, mode: 'fill', state: 'proposal', status: '2 changes to review', startedAt: new Date().toISOString(), ...over };
+}
+
+/** The picks jiraffe's server keeps, as the overview brings them. */
+export function prefs(over: Partial<Prefs> = {}): Prefs {
+  return { agent: { model: 'sonnet', effort: 'medium' }, grounded: false, required: [], board: null, scenario: null, ...over };
 }

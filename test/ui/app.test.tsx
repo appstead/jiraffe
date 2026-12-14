@@ -5,15 +5,15 @@ import { test } from 'node:test';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/preact';
 
-import { board, card, CONNECTED, issue, run } from './fixtures';
+import { board, card, CONNECTED, issue, prefs, run } from './fixtures';
 import { fakeServer } from './server';
 import { absent } from './view';
 
-// The page on its own, connected, its last board kept from before.
-localStorage.setItem('jiraffe-prefs', JSON.stringify({ board: 7, required: ['description', 'estimate'] }));
+// The page on its own, connected, its last board kept by the server from before.
 const cards = [card('ACME-1', { summary: 'Export invoices' }), card('ACME-2', { summary: 'Fix login', estimate: null, filled: { ...card('x').filled, estimate: false }, status: { id: '3', name: 'In Progress', category: 'progress' } }), card('ACME-3', { summary: 'Ship it', status: { id: '5', name: 'Done', category: 'done' } })];
 const server = fakeServer({
-  overview: () => ({ root: '/ws', version: '0.1.0', tools: { claude: true, claudestrator: null }, connection: CONNECTED }),
+  overview: () => ({ root: '/ws', version: '0.1.0', tools: { claude: true, claudestrator: null }, connection: CONNECTED, prefs: prefs({ board: 7, required: ['description', 'estimate'] }) }),
+  setPrefs: ({ prefs: p }) => p,
   board: () => board(cards),
   boards: () => [{ id: 7, name: 'Team board', type: 'kanban', project: { key: 'ACME', name: 'Acme' } }],
   runs: () => [run({ proposal: { notes: 'From the summary.', changes: [{ field: 'estimate', before: null, after: 3 }, { field: 'comment', after: 'Which browsers?' }] } })],
@@ -93,7 +93,8 @@ test('app: the open issue starts a Claudestrator scenario once you say so, and s
   fireEvent.click(within(await screen.findByRole('dialog', { name: 'Start Deliver on ACME-1?' })).getByRole('button', { name: 'Start' }));
   await waitFor(() => assert.deepEqual(server.of('startTask'), [{ key: 'ACME-1', scenario: 'deliver' }]));
   await screen.findByText('ACME-1: started in Claudestrator (deliver)');
-  await waitFor(() => assert.equal((JSON.parse(localStorage.getItem('jiraffe-prefs') ?? '{}') as { scenario?: string }).scenario, 'deliver'));
+  await waitFor(() => assert.equal(server.of('setPrefs').at(-1)?.prefs.scenario, 'deliver', 'kept by the server'));
+  const saved = server.of('setPrefs').length;
 
   await agents();
   assert.ok(await within(drawer).findByText('★ Deliver'), 'listed as read before, the one picked last starred');
@@ -103,7 +104,7 @@ test('app: the open issue starts a Claudestrator scenario once you say so, and s
   fireEvent.click(within(await screen.findByRole('dialog', { name: 'Start Check readiness on ACME-1?' })).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => absent(screen.queryByRole('dialog', { name: 'Start Check readiness on ACME-1?' }), 'the question'));
   assert.equal(server.of('startTask').length, 1, 'cancelled: nothing more starts');
-  assert.equal((JSON.parse(localStorage.getItem('jiraffe-prefs') ?? '{}') as { scenario?: string }).scenario, 'deliver', 'nor is it picked');
+  assert.equal(server.of('setPrefs').length, saved, 'nor is it picked');
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => absent(screen.queryByRole('dialog', { name: 'ACME-1' }), 'the drawer'));
 });

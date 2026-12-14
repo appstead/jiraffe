@@ -1,44 +1,52 @@
-// What the person picked, kept in the browser and shared by every component that shows it: the agents' model and
-// effort, the checks a card must pass, the last board, the Claudestrator scenario.
+// What the person picked (shared/prefs.ts), shared by every component that shows it. jiraffe's server keeps them:
+// the page gets them with the overview (`adoptPrefs`) and sends each change back.
 import { useEffect, useState } from 'preact/hooks';
 
-import { CHECK_IDS, DEFAULT_REQUIRED, EFFORTS, MODELS } from '../shared/agents';
-import type { AgentOptions, Check, Effort } from '../shared/api';
+import { narrowPrefs, type Prefs } from '../shared/prefs';
+import { call } from './api';
+import { toast } from './components';
 
-export interface Prefs {
-  agent: AgentOptions;
-  /** Agents read the workspace's code before they propose. */
-  grounded: boolean;
-  required: Check[];
-  board: number | null;
-  scenario: string | null;
-}
+export type { Prefs } from '../shared/prefs';
 
-const KEY = 'jiraffe-prefs';
-const model = (v: unknown, or: string): string => (typeof v === 'string' && MODELS.some((m) => m.id === v) ? v : or);
-const effort = (v: unknown, or: Effort): Effort => (EFFORTS.includes(v as Effort) ? (v as Effort) : or);
-const o = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+/** Where this browser kept them before the server did: read once, to bring them over. */
+const OLD_KEY = 'jiraffe-prefs';
 
-export function load(raw: string | null): Prefs {
-  let p: Record<string, unknown> = {};
+function kept(): unknown {
   try {
-    p = o(JSON.parse(raw ?? '{}'));
+    return JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}');
   } catch {
-    /* none kept */
+    return {};
   }
-  const a = o(p['agent']);
-  const required = Array.isArray(p['required']) ? (p['required'] as unknown[]).filter((c): c is Check => (CHECK_IDS as readonly unknown[]).includes(c)) : [...DEFAULT_REQUIRED];
-  return {
-    agent: { model: model(a['model'], 'sonnet'), effort: effort(a['effort'], 'medium') },
-    grounded: p['grounded'] === true,
-    required,
-    board: Number.isInteger(p['board']) ? (p['board'] as number) : null,
-    scenario: typeof p['scenario'] === 'string' ? p['scenario'] : null,
-  };
 }
 
-let current = load(localStorage.getItem(KEY));
+let current = narrowPrefs(kept());
 const listeners = new Set<(p: Prefs) => void>();
+/** One save at a time, in the order picked: the server keeps the last. */
+let saving: Promise<unknown> = Promise.resolve();
+
+function show(next: Prefs): void {
+  current = next;
+  listeners.forEach((l) => l(next));
+}
+
+function save(p: Prefs): Promise<boolean> {
+  const done = saving.then(() => call('setPrefs', { prefs: p })).then(
+    () => true,
+    (e: unknown) => (toast('bad', `Your choice is not kept: ${e instanceof Error ? e.message : String(e)}`), false)
+  );
+  saving = done;
+  return done;
+}
+
+/** The server's prefs, before anything shows them. It has none yet: this browser's go there, and leave it. */
+export function adoptPrefs(fromServer: Prefs | null): void {
+  if (fromServer) {
+    localStorage.removeItem(OLD_KEY);
+    return show(fromServer);
+  }
+  if (localStorage.getItem(OLD_KEY) === null) return;
+  void save(current).then((ok) => ok && localStorage.removeItem(OLD_KEY));
+}
 
 export function usePrefs(): [Prefs, (p: Prefs) => void] {
   const [p, setP] = useState(current);
@@ -47,9 +55,8 @@ export function usePrefs(): [Prefs, (p: Prefs) => void] {
     return () => void listeners.delete(setP);
   }, []);
   const set = (next: Prefs): void => {
-    current = next;
-    localStorage.setItem(KEY, JSON.stringify(next));
-    listeners.forEach((l) => l(next));
+    show(next);
+    void save(next);
   };
   return [p, set];
 }

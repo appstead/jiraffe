@@ -29,6 +29,9 @@ Jiraffe acts in Jira as that account, with exactly its permissions.
 Or set `JIRAFFE_SITE`, `JIRAFFE_EMAIL` and `JIRAFFE_TOKEN`: they take precedence over the file, and the page then
 cannot change them.
 
+What you pick (the board, the agents' model and effort, the checks a card must pass, the starred scenario) is kept in
+`~/.jiraffe/prefs.json`, so it is there at the next start, in the browser and inside Claudestrator alike.
+
 ## The board
 
 - **Board**: pick any board you can see, in its own columns. Scrum boards show the active sprint. Done issues not

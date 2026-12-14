@@ -1,6 +1,7 @@
 // What the page may ask the server, and what it gets back. Types only: the page imports them through esbuild, the
 // server through tsc, and neither runs this file.
 import type { Adf } from './adf.js';
+import type { Prefs } from './prefs.js';
 
 export type { Adf } from './adf.js';
 
@@ -273,7 +274,9 @@ export interface Tools {
 
 /** Every method: its params and its result. A method that writes to Jira for an agent takes `confirmed: true`. */
 export interface Methods {
-  overview: { params: Record<string, never>; result: { root: string; version: string; tools: Tools; connection: Connection } };
+  /** `prefs`: null when none are kept yet. */
+  overview: { params: Record<string, never>; result: { root: string; version: string; tools: Tools; connection: Connection; prefs: Prefs | null } };
+  setPrefs: { params: { prefs: Prefs }; result: Prefs };
   connect: { params: { site: string; email: string; token: string }; result: Connection };
   disconnect: { params: { confirmed: boolean }; result: Connection };
   boards: { params: { query: string }; result: BoardRef[] };
