@@ -7,10 +7,11 @@ import type { Card, FieldEdit, Issue, IssueMeta, Person, Scenario, SuggestMode }
 import { Rich } from './adf';
 import { AgentDialog } from './agent';
 import { call, openLink } from './api';
-import { ago, attempt, Avatar, confirm, copy, Icon, issueChanged, Menu, MenuItem, openIssue, runStarted, toast } from './components';
+import { ago, attempt, Avatar, copy, Icon, issueChanged, Menu, MenuItem, openIssue, toast } from './components';
 import { missing } from './filter';
 import { usePrefs } from './prefs';
 import { reviewRun, useRuns } from './runs';
+import { startTask } from './task';
 
 const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString() : '—');
 const size = (n: number): string => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -169,14 +170,8 @@ export function IssueView({ issueKey, board, me, onClose }: { issueKey: string; 
     }
   };
 
-  const startTask = async (s: Scenario): Promise<void> => {
-    if (!(await confirm({ title: `Start ${s.label} on ${issueKey}?`, body: <p>{s.description || 'A Claudestrator task on this issue.'} The task runs in Claudestrator and stops at its checkpoints for you.</p>, ok: 'Start' }))) return;
-    const r = await attempt(() => call('startTask', { key: issueKey, scenario: s.id }));
-    if (r) {
-      setPrefs({ ...prefs, scenario: s.id });
-      toast('ok', `${issueKey}: ${r.status}`);
-      runStarted.emit(r.id);
-    }
+  const startScenario = async (s: Scenario): Promise<void> => {
+    if (await startTask(issueKey, s)) setPrefs({ ...prefs, scenario: s.id });
   };
 
   const mine = runs.filter((r) => r.issue.key === issueKey);
@@ -230,7 +225,7 @@ export function IssueView({ issueKey, board, me, onClose }: { issueKey: string; 
                   {scenarios === null ? (
                     <MenuItem title="Show scenarios" hint="Implement, check readiness, groom: a task in Claudestrator" onClick={() => void call('scenarios', {}).then(setScenarios, (e: unknown) => toast('bad', e instanceof Error ? e.message : String(e)))} />
                   ) : scenarios.length ? (
-                    scenarios.map((s) => <MenuItem key={s.id} title={`${s.id === prefs.scenario ? '★ ' : ''}${s.label}`} hint={s.description} onClick={() => (close(), void startTask(s))} />)
+                    scenarios.map((s) => <MenuItem key={s.id} title={`${s.id === prefs.scenario ? '★ ' : ''}${s.label}`} hint={s.description} onClick={() => (close(), void startScenario(s))} />)
                   ) : (
                     <p class="small faint menu-note">Claudestrator is not installed, or lists no scenario for issues.</p>
                   )}

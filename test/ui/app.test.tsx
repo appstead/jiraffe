@@ -21,6 +21,8 @@ const server = fakeServer({
   issueMeta: () => ({ editable: { summary: true, description: true, priority: true }, components: [], priorities: ['High', 'Medium'], versions: [], transitions: [{ id: '21', name: 'Start', to: { id: '3', name: 'In Progress', category: 'progress' } }] }),
   move: () => ({ status: { id: '5', name: 'Done', category: 'done' } }),
 });
+const posted: unknown[] = [];
+window.parent.postMessage = ((message: unknown) => void posted.push(message)) as typeof window.postMessage;
 await import('../../src/ui/main');
 await screen.findByText('Export invoices');
 
@@ -32,6 +34,7 @@ test('app: the board is its columns with their cards, and a card says what it la
   const fix = document.querySelector('[data-key="ACME-2"]')!;
   assert.deepEqual([...fix.querySelectorAll('.miss')].map((e) => e.textContent), ['no estimate']);
   absent(document.querySelector('[data-key="ACME-1"] .miss'), 'a complete card\'s chips');
+  absent(document.querySelector('.jcard-menu'), 'a card\'s Claudestrator menu, outside Claudestrator');
   assert.equal(document.title, 'Board · jiraffe');
 });
 
@@ -75,4 +78,38 @@ test('app: a proposal is reviewed and applied only with what was picked', async 
   fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Comment' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Apply 1 to Jira' }));
   await waitFor(() => assert.deepEqual(server.of('applyRun'), [{ id: 'r1', changes: [{ field: 'estimate', before: null, after: 3 }], confirmed: true }]));
+});
+
+test('app: the open issue starts a Claudestrator scenario once you say so, and stars it as the one picked last', async () => {
+  server.set({
+    scenarios: () => [{ id: 'deliver', label: 'Deliver', description: 'Plan, code, review, draft PRs.' }, { id: 'readiness', label: 'Check readiness', description: 'Changes nothing.' }],
+    startTask: ({ key, scenario }) => run({ id: 't1', kind: 'task', engine: 'claudestrator', issue: { key, summary: 'Export invoices', url: `https://acme.atlassian.net/browse/${key}` }, scenario, taskId: key, state: 'running', status: `started in Claudestrator (${scenario})` }),
+  });
+  fireEvent.click(screen.getByText('Export invoices'));
+  const drawer = await screen.findByRole('dialog', { name: 'ACME-1' });
+  const agents = async (): Promise<HTMLElement> => (fireEvent.click(await within(drawer).findByRole('button', { name: 'Agents' })), within(drawer).findByRole('menu'));
+  fireEvent.click(within(await agents()).getByText('Show scenarios'));
+  fireEvent.click(await within(drawer).findByText('Deliver'));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Start Deliver on ACME-1?' })).getByRole('button', { name: 'Start' }));
+  await waitFor(() => assert.deepEqual(server.of('startTask'), [{ key: 'ACME-1', scenario: 'deliver' }]));
+  await screen.findByText('ACME-1: started in Claudestrator (deliver)');
+  await waitFor(() => assert.equal((JSON.parse(localStorage.getItem('jiraffe-prefs') ?? '{}') as { scenario?: string }).scenario, 'deliver'));
+
+  await agents();
+  assert.ok(await within(drawer).findByText('★ Deliver'), 'listed as read before, the one picked last starred');
+  assert.equal(server.of('scenarios').length, 1, 'read once');
+  assert.ok(within(drawer).getByText('Check readiness'));
+  fireEvent.click(within(drawer).getByText('Check readiness'));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Start Check readiness on ACME-1?' })).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => absent(screen.queryByRole('dialog', { name: 'Start Check readiness on ACME-1?' }), 'the question'));
+  assert.equal(server.of('startTask').length, 1, 'cancelled: nothing more starts');
+  assert.equal((JSON.parse(localStorage.getItem('jiraffe-prefs') ?? '{}') as { scenario?: string }).scenario, 'deliver', 'nor is it picked');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => absent(screen.queryByRole('dialog', { name: 'ACME-1' }), 'the drawer'));
+});
+
+test('app: on its own, a shortcut is the browser\'s: nothing is posted to a window around it', () => {
+  fireEvent.keyDown(document.body, { key: 'p', code: 'KeyP', keyCode: 80, metaKey: true, shiftKey: true });
+  fireEvent.keyDown(document.body, { key: 'F1', code: 'F1', keyCode: 112 });
+  assert.deepEqual(posted, []);
 });

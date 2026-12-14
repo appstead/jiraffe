@@ -10,6 +10,7 @@ import { ago, attempt, Avatar, Icon, issueChanged, Menu, MenuItem, openIssue, to
 import { active, filterCards, missing, NO_FILTERS, peopleOf, type Filters } from './filter';
 import { usePrefs } from './prefs';
 import { useRuns } from './runs';
+import { CARD_SCENARIOS, startTask } from './task';
 
 const MISSING_WORD = Object.fromEntries(CHECKS.map((c) => [c.id, c.missing]));
 const TYPE_HUE: Record<string, string> = { bug: 'bad', story: 'ok', task: 'info', epic: 'purple', 'sub-task': 'info', subtask: 'info' };
@@ -25,7 +26,25 @@ function TypeMark({ type }: { type: Card['type'] }) {
 
 const PRIORITY_MARK: Record<string, string> = { highest: '⇈', high: '↑', medium: '=', low: '↓', lowest: '⇊' };
 
-function CardView({ card, required, agent, onDragStart }: { card: Card; required: readonly Check[]; agent: 'running' | 'proposal' | null; onDragStart: (key: string) => void }) {
+/** A card's menu, inside Claudestrator: its scenarios started on the card's issue. A click in it does not open the card. */
+function CardMenu({ cardKey }: { cardKey: string }) {
+  return (
+    <span class="jcard-menu" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <Menu compact title={`${cardKey}: Claudestrator`} label={<Icon name="more" size={14} />}>
+        {(close) => (
+          <>
+            <h6>Claudestrator</h6>
+            {CARD_SCENARIOS.map((s) => (
+              <MenuItem key={s.id} title={`Start ${s.label.toLowerCase()}`} hint={s.description} onClick={() => (close(), void startTask(cardKey, s))} />
+            ))}
+          </>
+        )}
+      </Menu>
+    </span>
+  );
+}
+
+function CardView({ card, required, agent, tasks, onDragStart }: { card: Card; required: readonly Check[]; agent: 'running' | 'proposal' | null; tasks: boolean; onDragStart: (key: string) => void }) {
   const lacks = missing(card, required);
   return (
     <article
@@ -90,12 +109,13 @@ function CardView({ card, required, agent, onDragStart }: { card: Card; required
           </span>
         )}
         <Avatar name={card.assignee?.name ?? null} />
+        {tasks && <CardMenu cardKey={card.key} />}
       </div>
     </article>
   );
 }
 
-function ColumnView({ column, cards, total, required, agents, dragging, onDrop, onDragStart, onFill }: { column: Column; cards: Card[]; total: number; required: readonly Check[]; agents: Map<string, 'running' | 'proposal'>; dragging: string | null; onDrop: (column: Column, key: string) => void; onDragStart: (key: string) => void; onFill: (cards: Card[]) => void }) {
+function ColumnView({ column, cards, total, required, agents, tasks, dragging, onDrop, onDragStart, onFill }: { column: Column; cards: Card[]; total: number; required: readonly Check[]; agents: Map<string, 'running' | 'proposal'>; tasks: boolean; dragging: string | null; onDrop: (column: Column, key: string) => void; onDragStart: (key: string) => void; onFill: (cards: Card[]) => void }) {
   const [over, setOver] = useState(false);
   const incomplete = cards.filter((c) => missing(c, required).length > 0);
   return (
@@ -128,7 +148,7 @@ function ColumnView({ column, cards, total, required, agents, dragging, onDrop, 
       </header>
       <div class="column-cards">
         {cards.map((c) => (
-          <CardView card={c} key={c.key} required={required} agent={agents.get(c.key) ?? null} onDragStart={onDragStart} />
+          <CardView card={c} key={c.key} required={required} agent={agents.get(c.key) ?? null} tasks={tasks} onDragStart={onDragStart} />
         ))}
         {!cards.length && <div class="column-empty">{total ? 'No card matches' : 'No cards'}</div>}
       </div>
@@ -270,7 +290,8 @@ function saveFilters(source: string, f: Filters): void {
   sessionStorage.setItem(FILTERS_KEY, JSON.stringify(all));
 }
 
-export function BoardPage({ page, me, onBoard }: { page: Page; me: Person | null; onBoard: (id: number | null) => void }) {
+/** `tasks`: inside Claudestrator, each card's menu starts its scenarios on the card's issue. */
+export function BoardPage({ page, me, tasks, onBoard }: { page: Page; me: Person | null; tasks: boolean; onBoard: (id: number | null) => void }) {
   const [prefs, setPrefs] = usePrefs();
   const source: Source | null = page === 'mine' ? { kind: 'mine' } : prefs.board ? { kind: 'board', id: prefs.board } : null;
   const sourceKey = source ? (source.kind === 'mine' ? 'mine' : `board-${source.id}`) : 'none';
@@ -465,7 +486,7 @@ export function BoardPage({ page, me, onBoard }: { page: Page; me: Person | null
         <div class="columns">
           {board.columns.map((col) => {
             const ids = new Set(col.statuses.map((s) => s.id));
-            return <ColumnView key={col.name} column={col} cards={shown.filter((c) => ids.has(c.status.id))} total={board.cards.filter((c) => ids.has(c.status.id)).length} required={prefs.required} agents={agents} dragging={dragging} onDrop={(c, k) => void drop(c, k)} onDragStart={setDragging} onFill={(cards) => setFilling(cards.slice(0, 50))} />;
+            return <ColumnView key={col.name} column={col} cards={shown.filter((c) => ids.has(c.status.id))} total={board.cards.filter((c) => ids.has(c.status.id)).length} required={prefs.required} agents={agents} tasks={tasks} dragging={dragging} onDrop={(c, k) => void drop(c, k)} onDragStart={setDragging} onFill={(cards) => setFilling(cards.slice(0, 50))} />;
           })}
         </div>
       )}
