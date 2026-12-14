@@ -14,6 +14,7 @@ import { Claudestrator, findClaudestrator } from './server/claudestrator.js';
 import { CredentialStore } from './server/credentials.js';
 import { processRunner, processSpawner } from './server/exec.js';
 import { serve } from './server/http.js';
+import { PrefsStore } from './server/prefs.js';
 import type { Fetch } from './server/jira-http.js';
 
 const USAGE = `jiraffe: a Jira board with AI agents.
@@ -82,7 +83,7 @@ async function main(): Promise<number> {
 
   const token = randomBytes(24).toString('base64url');
   const server = await serve({
-    handlers: handlers({ root: args.root, version: pkg.version ?? '0.0.0', account, agents, tools: toolsNow }),
+    handlers: handlers({ root: args.root, version: pkg.version ?? '0.0.0', account, agents, tools: toolsNow, prefs: new PrefsStore() }),
     uiDir: path.join(here, '..', 'ui'),
     token,
     port: args.port,

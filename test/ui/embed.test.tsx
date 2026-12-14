@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/preact';
 
-import { board, card, CONNECTED, run } from './fixtures';
+import { board, card, CONNECTED, prefs, run } from './fixtures';
 import { fakeServer, Refusal } from './server';
 import { absent } from './view';
 
@@ -13,9 +13,8 @@ import { absent } from './view';
 history.replaceState(null, '', '/?embed=1&page=board#token=t0k');
 const posted: unknown[] = [];
 window.parent.postMessage = ((message: unknown) => void posted.push(message)) as typeof window.postMessage;
-localStorage.setItem('jiraffe-prefs', JSON.stringify({ board: 7, required: [] }));
 const server = fakeServer({
-  overview: () => ({ root: '/ws', version: '0.1.0', tools: { claude: true, claudestrator: { command: '/usr/local/bin/claudestrator', workspace: '/ws' } }, connection: CONNECTED }),
+  overview: () => ({ root: '/ws', version: '0.1.0', tools: { claude: true, claudestrator: { command: '/usr/local/bin/claudestrator', workspace: '/ws' } }, connection: CONNECTED, prefs: prefs({ board: 7 }) }),
   board: () => board([card('ACME-1', { summary: 'Export invoices' })]),
   boards: () => [],
   runs: () => [],
