@@ -21,6 +21,8 @@ const server = fakeServer({
   issueMeta: () => ({ editable: { summary: true, description: true, priority: true }, components: [], priorities: ['High', 'Medium'], versions: [], transitions: [{ id: '21', name: 'Start', to: { id: '3', name: 'In Progress', category: 'progress' } }] }),
   move: () => ({ status: { id: '5', name: 'Done', category: 'done' } }),
 });
+const posted: unknown[] = [];
+window.parent.postMessage = ((message: unknown) => void posted.push(message)) as typeof window.postMessage;
 await import('../../src/ui/main');
 await screen.findByText('Export invoices');
 
@@ -104,4 +106,10 @@ test('app: the open issue starts a Claudestrator scenario once you say so, and s
   assert.equal((JSON.parse(localStorage.getItem('jiraffe-prefs') ?? '{}') as { scenario?: string }).scenario, 'deliver', 'nor is it picked');
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => absent(screen.queryByRole('dialog', { name: 'ACME-1' }), 'the drawer'));
+});
+
+test('app: on its own, a shortcut is the browser\'s: nothing is posted to a window around it', () => {
+  fireEvent.keyDown(document.body, { key: 'p', code: 'KeyP', keyCode: 80, metaKey: true, shiftKey: true });
+  fireEvent.keyDown(document.body, { key: 'F1', code: 'F1', keyCode: 112 });
+  assert.deepEqual(posted, []);
 });

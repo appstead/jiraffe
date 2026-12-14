@@ -8,6 +8,7 @@ import { call, embedded, openLink, startPage, type Page } from './api';
 import { BoardPage } from './board';
 import { asks, attempt, confirm, Dialog, Icon, Menu, MenuItem, openIssue, toasts, type Ask, type Toast } from './components';
 import { IssueView } from './issue';
+import { passShortcuts } from './keys';
 import { Runs } from './runs';
 
 const TOKENS_URL = 'https://id.atlassian.com/manage-profile/security/api-tokens';
@@ -247,6 +248,7 @@ if (embedded) {
     for (const [k, v] of Object.entries(theme.vars)) root.setProperty(k, v);
   });
   window.parent.postMessage({ type: 'claudestrator:ready' }, '*');
+  passShortcuts();
 }
 
 const mount = document.getElementById('app');

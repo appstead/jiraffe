@@ -11,6 +11,8 @@ import { absent } from './view';
 
 // The page in Claudestrator's frame, which has the claudestrator command: as its plugin page opens it.
 history.replaceState(null, '', '/?embed=1&page=board#token=t0k');
+const posted: unknown[] = [];
+window.parent.postMessage = ((message: unknown) => void posted.push(message)) as typeof window.postMessage;
 localStorage.setItem('jiraffe-prefs', JSON.stringify({ board: 7, required: [] }));
 const server = fakeServer({
   overview: () => ({ root: '/ws', version: '0.1.0', tools: { claude: true, claudestrator: { command: '/usr/local/bin/claudestrator', workspace: '/ws' } }, connection: CONNECTED }),
@@ -50,6 +52,20 @@ test("embed: a card's menu starts Check readiness, and a cancelled one starts no
   fireEvent.click(within(await screen.findByRole('dialog', { name: 'Start Check readiness on ACME-1?' })).getByRole('button', { name: 'Start' }));
   await waitFor(() => assert.deepEqual(server.of('startTask').map((p) => p.scenario), ['deliver', 'readiness']));
   absent(screen.queryByRole('menu'), 'the menu, closed once an item was picked');
+});
+
+test("embed: a shortcut the page does not handle goes to Claudestrator, for the editor's keybindings; typing does not", () => {
+  const before = posted.length;
+  fireEvent.keyDown(document.body, { key: 'p', code: 'KeyP', keyCode: 80, metaKey: true, shiftKey: true });
+  fireEvent.keyDown(document.body, { key: 'F1', code: 'F1', keyCode: 112 });
+  fireEvent.keyDown(document.body, { key: 'r', code: 'KeyR', keyCode: 82 });
+  const handled = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+  handled.preventDefault();
+  document.body.dispatchEvent(handled);
+  assert.deepEqual(posted.slice(before), [
+    { type: 'claudestrator:keydown', key: 'p', code: 'KeyP', keyCode: 80, ctrlKey: false, metaKey: true, altKey: false, shiftKey: true, repeat: false },
+    { type: 'claudestrator:keydown', key: 'F1', code: 'F1', keyCode: 112, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false },
+  ]);
 });
 
 test("embed: Enter on a card's menu button opens the menu, not the card", async () => {
