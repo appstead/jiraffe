@@ -4,9 +4,9 @@ import { useState } from 'preact/hooks';
 
 import { AGENT_CHECKS, CHECKS, EFFORTS, MODELS } from '../shared/agents';
 import type { Card, Check, Effort, Outcome, Proposed, Run, SuggestMode } from '../shared/api';
+import { missing } from '../shared/words';
 import { call } from './api';
 import { attempt, Dialog, runStarted, toast } from './components';
-import { missing } from './filter';
 import { usePrefs } from './prefs';
 
 export function ModelPicker() {
@@ -98,7 +98,7 @@ export function AgentDialog({ cards, board, initial = 'fill', onClose }: { cards
             <label class="check" key={c.id}>
               <input type="checkbox" checked={fields.includes(c.id)} onChange={(e) => setFields(e.currentTarget.checked ? [...fields, c.id] : fields.filter((f) => f !== c.id))} />
               {c.label}
-              {lacking.includes(c.id) && <span class="badge warn plain">empty</span>}
+              {lacking.includes(c.id) && <span class="badge warn">empty</span>}
             </label>
           ))}
         </div>
@@ -214,7 +214,7 @@ export function ProposalDialog({ run, onClose, onApplied }: { run: Run; onClose:
             {run.state === 'proposal' ? 'Later' : 'Close'}
           </button>
           {run.state === 'proposal' && (
-            <button class="btn primary" disabled={!canApply} onClick={() => void apply()}>
+            <button class="btn you" disabled={!canApply} onClick={() => void apply()}>
               {busy ? 'Applying…' : `Apply ${picked.size} to Jira`}
             </button>
           )}

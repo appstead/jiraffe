@@ -23,16 +23,16 @@ test('connect: the form sends the site, email and token, and the page goes on to
   fireEvent.input(await screen.findByLabelText('Site'), { target: { value: 'acme' } });
   fireEvent.input(screen.getByLabelText('Atlassian account email'), { target: { value: 'me@example.com' } });
   fireEvent.input(screen.getByLabelText(/API token/), { target: { value: 'tok-123456' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+  assert.ok(screen.getByText('You choose it after you sign in.'), 'what comes after it');
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => assert.deepEqual(server.of('connect'), [{ site: 'acme', email: 'me@example.com', token: 'tok-123456' }]));
-  await screen.findByText('Pick a board');
+  await screen.findByText('As Me Myself. The sign-in stays on this machine.');
   assert.ok(server.calls.every((c) => c.token === 't0k'), 'every call carries the session token');
 });
 
 test('connect: nothing kept anywhere yet, nothing is sent; the board picked is shown and kept by the server', async () => {
   assert.deepEqual(server.of('setPrefs'), [], 'no picks to bring over');
-  fireEvent.click(screen.getByRole('button', { name: 'Boards' }));
-  fireEvent.click(await within(await screen.findByRole('menu')).findByText('Team board'));
+  fireEvent.click(await screen.findByText('Team board'));
   await screen.findByText('On the team board');
   await waitFor(() => assert.equal(server.of('setPrefs').length, 1));
   assert.equal(server.of('setPrefs')[0]!.prefs.board, 9);
@@ -41,7 +41,7 @@ test('connect: nothing kept anywhere yet, nothing is sent; the board picked is s
 
 test('connect: a pick the server could not keep says so, and still shows', async () => {
   server.set({ setPrefs: () => { throw new Refusal('io', 'disk full'); } });
-  fireEvent.click(screen.getAllByRole('button', { name: 'Boards' })[0]!);
+  fireEvent.click(screen.getByTitle('Another board'));
   fireEvent.click(await within(await screen.findByRole('menu')).findByText(/Team board/));
   await screen.findByText('Your choice is not kept: disk full');
   assert.ok(screen.getByText('On the team board'));

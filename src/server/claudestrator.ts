@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { Scenario } from '../shared/api.js';
+import type { IssueTask, Scenario, TaskStep } from '../shared/api.js';
 import { ApiError } from './errors.js';
 import { why, type Runner } from './exec.js';
-import { obj, str } from './narrow.js';
+import { arr, obj, str } from './narrow.js';
 
 export interface ClaudestratorCli {
   command: string;
@@ -59,17 +59,26 @@ export function parseStarted(json: unknown): Started {
   return { taskId, running: o['skipped'] === 'running', created: o['created'] === true };
 }
 
-export type TaskState = 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+export type TaskState = IssueTask['state'];
 
-/** Each task's state by its id: `waiting` for an answer, `running` for anything still under way. */
-export function parseTasks(json: unknown): Map<string, { state: TaskState; status: string }> {
-  const out = new Map<string, { state: TaskState; status: string }>();
+/** An older Claudestrator does not name a task's issue: its id is the key, with the scenario after it (`ACME-1-check`). */
+const KEY_OF_ID = /^([A-Z][A-Z0-9_]*-\d+)(-[a-z][a-z0-9-]*)?$/;
+
+const step = (v: unknown): TaskStep => {
+  const s = obj(v);
+  return { kind: str(s['kind']), status: str(s['status']), agent: str(s['agent']), repo: str(s['repo']) };
+};
+
+/** The tasks by their ids, the last changed first: `waiting` for an answer, `running` for anything still under way. */
+export function parseTasks(json: unknown): Map<string, IssueTask> {
+  const out = new Map<string, IssueTask>();
   for (const t of Array.isArray(json) ? json : []) {
     const o = obj(t);
     const id = str(o['taskId']);
     const raw = str(o['state']);
     const state: TaskState = raw === 'done' || raw === 'failed' || raw === 'stopped' || raw === 'waiting' ? raw : 'running';
-    if (id) out.set(id, { state, status: str(o['status']) });
+    const prs = Object.fromEntries(Object.entries(obj(o['prs'])).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    if (id) out.set(id, { key: str(o['issue']) || (KEY_OF_ID.exec(id)?.[1] ?? ''), taskId: id, state, status: str(o['status']), steps: arr(o['steps']).map(step), prs });
   }
   return out;
 }
@@ -108,7 +117,7 @@ export class Claudestrator {
     return parseStarted(await this.#json(['start', url, '--scenario', scenario]));
   }
 
-  async tasks(): Promise<Map<string, { state: TaskState; status: string }>> {
+  async tasks(): Promise<Map<string, IssueTask>> {
     return parseTasks(await this.#json(['tasks']));
   }
 

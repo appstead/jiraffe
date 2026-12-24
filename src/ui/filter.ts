@@ -1,5 +1,6 @@
 // The board's filters, applied on the page to the cards it has: each keystroke filters at once, Jira is not asked.
 import type { Card, Check, Person } from '../shared/api';
+import { missing } from '../shared/words';
 
 export interface Filters {
   /** Words that must all be in the key, summary, description or labels; case does not matter. */
@@ -20,10 +21,6 @@ export const NO_FILTERS: Filters = { text: '', assignee: '', reporter: '', statu
 
 export function active(f: Filters): boolean {
   return Boolean(f.text.trim() || f.assignee || f.reporter || f.statuses.length || f.type || f.incomplete);
-}
-
-export function missing(card: Pick<Card, 'filled'>, required: readonly Check[]): Check[] {
-  return required.filter((c) => !card.filled[c]);
 }
 
 function person(want: string, who: Person | null, me: string | null): boolean {

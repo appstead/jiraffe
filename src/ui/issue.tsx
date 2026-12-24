@@ -4,11 +4,11 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { AGENT_CHECKS, CHECKS } from '../shared/agents';
 import type { Card, FieldEdit, Issue, IssueMeta, Person, Scenario, SuggestMode } from '../shared/api';
+import { missing } from '../shared/words';
 import { Rich } from './adf';
 import { AgentDialog } from './agent';
 import { call, openLink } from './api';
 import { ago, attempt, Avatar, copy, Icon, issueChanged, Menu, MenuItem, openIssue, toast } from './components';
-import { missing } from './filter';
 import { usePrefs } from './prefs';
 import { reviewRun, useRuns } from './runs';
 import { startTask } from './task';
@@ -41,7 +41,7 @@ function AssigneePicker({ issue, onPick }: { issue: Issue; onPick: (p: Person | 
     return () => clearTimeout(t);
   }, [query, issue.key]);
   return (
-    <Menu label={<span>Change</span>}>
+    <Menu look="dots" title="Change the assignee" label={<Icon name="edit" size={13} />}>
       {(close) => (
         <>
           <div class="menu-search">
@@ -195,14 +195,14 @@ export function IssueView({ issueKey, board, me, onClose }: { issueKey: string; 
           {issue && <span class="faint small">{issue.type.name}</span>}
           <span class="grow" />
           {working && (
-            <span class="badge info plain">
+            <span class="badge info">
               <span class="spinner tiny" />
               agent working
             </span>
           )}
           {pending && (
-            <button class="btn sm primary" onClick={() => reviewRun.emit(pending.id)}>
-              Review proposal
+            <button class="btn sm you" onClick={() => reviewRun.emit(pending.id)}>
+              Look at the proposal
             </button>
           )}
           {issue && (
@@ -284,7 +284,7 @@ export function IssueView({ issueKey, board, me, onClose }: { issueKey: string; 
                     Empty: <b>{missing(issue, prefs.required).map((c) => CHECKS.find((x) => x.id === c)?.label).join(', ')}</b>
                   </span>
                   <span class="grow" />
-                  <button class="btn sm primary" onClick={() => setAgent('fill')}>
+                  <button class="btn sm" onClick={() => setAgent('fill')}>
                     <Icon name="spark" size={13} />
                     Fill with an agent
                   </button>
@@ -427,7 +427,7 @@ export function IssueView({ issueKey, board, me, onClose }: { issueKey: string; 
               <div class="status-row">
                 {meta && meta.transitions.length ? (
                   <select class={`input status-select ${issue.status.category}`} value="" onChange={(e) => e.currentTarget.value && void transition(e.currentTarget.value)} aria-label="Status">
-                    <option value="">{issue.status.name} ▾</option>
+                    <option value="">{issue.status.name}</option>
                     {meta.transitions.map((t) => (
                       <option value={t.id} key={t.id}>
                         {t.name}

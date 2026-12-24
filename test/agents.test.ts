@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { Run } from '../src/shared/api.js';
+import type { IssueTask, Run } from '../src/shared/api.js';
 import { Agents } from '../src/server/agents.js';
 import { ApiError } from '../src/server/errors.js';
 import type { Live, Spawner } from '../src/server/exec.js';
 import { FIELDS, fakeJira, issueJson, Status } from './fake-jira.js';
+
+const task = (taskId: string, over: Partial<IssueTask> = {}): IssueTask => ({ key: 'ACME-1', taskId, state: 'running', status: 'Running', steps: [], prs: {}, ...over });
 
 const OPTIONS = { model: 'sonnet', effort: 'low' as const };
 
@@ -122,7 +124,7 @@ test('agents: a Claudestrator task starts on the issue\'s link and is followed t
     claudestrator: {
       scenarios: async () => [{ id: 'deliver', label: 'Deliver', description: '' }],
       start: async ({ url }) => (started.push(url), { taskId: 't1', running: false, created: true }),
-      tasks: async () => new Map([['t1', { state: state as 'waiting', status: 'plan to approve' }]]),
+      tasks: async () => new Map([['t1', task('t1', { state: state as IssueTask['state'], status: 'plan to approve' })]]),
       stop: async () => undefined,
     },
   });
@@ -132,4 +134,18 @@ test('agents: a Claudestrator task starts on the issue\'s link and is followed t
   assert.match((await agents.list())[0]!.status, /waits for you/);
   state = 'done';
   assert.equal((await agents.list()).find((r) => r.id === run.id)?.state, 'done');
+});
+
+test('agents: an issue has one task on its card: the one at work, else the last; Claudestrator is asked once in a while', async () => {
+  let asked = 0;
+  const list = [task('ACME-1-check', { state: 'done' }), task('ACME-1'), task('ACME-2', { key: 'ACME-2', state: 'done' }), task('ACME-2-old', { key: 'ACME-2', state: 'failed' }), task('T-1', { key: '' })];
+  const w = world();
+  const cs = { scenarios: async () => [], start: async () => ({ taskId: 'x', running: false, created: true }), stop: async () => undefined, tasks: async () => (asked++, new Map(list.map((t) => [t.taskId, t]))) };
+  const of = (claudestrator: typeof cs | null): Agents => new Agents({ jira: async () => w.jira, spawner: fakeClaude(ANSWER), claude: 'claude', root: '/ws', claudestrator });
+  const agents = of(cs);
+  assert.deepEqual((await agents.tasks()).map((t) => [t.key, t.taskId]), [['ACME-1', 'ACME-1'], ['ACME-2', 'ACME-2']]);
+  await agents.tasks();
+  assert.equal(asked, 1);
+  assert.deepEqual(await of(null).tasks(), [], 'none without it');
+  assert.deepEqual(await of({ ...cs, tasks: async () => Promise.reject(new Error('it is busy')) }).tasks(), [], 'nor when it does not say');
 });

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { DEFAULT_REQUIRED } from './shared/agents.js';
 import type { Tools } from './shared/api.js';
 import { Account } from './server/account.js';
 import { Agents } from './server/agents.js';
@@ -14,6 +15,7 @@ import { Claudestrator, findClaudestrator } from './server/claudestrator.js';
 import { CredentialStore } from './server/credentials.js';
 import { processRunner, processSpawner } from './server/exec.js';
 import { serve } from './server/http.js';
+import { NewsReader } from './server/news.js';
 import { PrefsStore } from './server/prefs.js';
 import type { Fetch } from './server/jira-http.js';
 
@@ -81,9 +83,17 @@ async function main(): Promise<number> {
     return tools.value;
   };
 
+  const prefs = new PrefsStore();
+  const news = new NewsReader({
+    runs: () => agents.list(),
+    tasks: () => agents.tasks(),
+    mine: async () => (await (await account.jira()).board({ source: { kind: 'mine' }, jql: '', oldDone: false, refresh: false })).cards,
+    required: async () => (await prefs.load())?.required ?? DEFAULT_REQUIRED,
+  });
   const token = randomBytes(24).toString('base64url');
   const server = await serve({
-    handlers: handlers({ root: args.root, version: pkg.version ?? '0.0.0', account, agents, tools: toolsNow, prefs: new PrefsStore() }),
+    handlers: handlers({ root: args.root, version: pkg.version ?? '0.0.0', account, agents, tools: toolsNow, prefs, news }),
+    news: () => news.read(),
     uiDir: path.join(here, '..', 'ui'),
     token,
     port: args.port,
