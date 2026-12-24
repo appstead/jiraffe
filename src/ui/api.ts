@@ -16,6 +16,10 @@ if (given !== null) {
 export type Page = 'board' | 'mine';
 export const embedded = params.get('embed') === '1';
 export const startPage: Page = params.get('page') === 'mine' ? 'mine' : 'board';
+/** Claudestrator draws the header over the page: its tabs, and what the page names (`host.ts`). */
+export const hostHeader = embedded && params.get('bar') === '1';
+/** What the page is opened at: an issue's key, or an agent's run (`run:<id>`). */
+export const startItem = params.get('item') ?? '';
 
 export class ApiFailure extends Error {
   constructor(

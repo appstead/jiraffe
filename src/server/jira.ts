@@ -1,7 +1,6 @@
 // Jira as jiraffe uses it: boards and their columns, cards, an issue with everything it has, what may be set on it,
 // and the writes (fields, transitions, comments, sub-tasks). What Jira answers is narrowed here, field by field.
-import { DEFAULT_REQUIRED } from '../shared/agents.js';
-import type { Adf, Attachment, Board, BoardRef, Card, Change, Check, Column, Comment, FieldEdit, Issue, IssueLink, IssueMeta, OtherField, Outcome, Person, Source, Status, StatusCategory } from '../shared/api.js';
+import type { Adf, Attachment, Board, BoardRef, Card, Change, Column, Comment, FieldEdit, Issue, IssueLink, IssueMeta, OtherField, Outcome, Person, Source, Status, StatusCategory } from '../shared/api.js';
 import { adfToText, appendBlocks, hasAcceptanceSection, lossyNodes, markdownToAdf, narrowAdf, richOf } from './adf.js';
 import { acceptanceMarkdown, descriptionMarkdown, sectionBlocks, withoutSection } from './issue-text.js';
 import { ApiError } from './errors.js';
@@ -659,9 +658,4 @@ export class Jira {
     for (const r of arr(page['issues'])) for (const l of arr(obj(obj(r)['fields'])['labels']).map(str)) if (l) count.set(l, (count.get(l) ?? 0) + 1);
     return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([l]) => l).slice(0, 60);
   }
-}
-
-/** The checks a card fails, of those you require. */
-export function missingOf(card: Pick<Card, 'filled'>, required: readonly Check[] = DEFAULT_REQUIRED): Check[] {
-  return required.filter((c) => !card.filled[c]);
 }

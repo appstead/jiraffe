@@ -3,12 +3,14 @@
 // Claudestrator scenario started on the issue, followed here by its state.
 import { randomUUID } from 'node:crypto';
 
-import type { Check, Outcome, Proposed, Run, RunState, Scenario, SuggestRequest } from '../shared/api.js';
+import type { Check, IssueTask, Outcome, Proposed, Run, RunState, Scenario, SuggestRequest } from '../shared/api.js';
+import { AGENT_CHECKS } from '../shared/agents.js';
+import { missing } from '../shared/words.js';
 import { checkOptions, claudeArgs, readEvent, READ_TOOLS } from './claude.js';
 import type { Claudestrator, TaskState } from './claudestrator.js';
 import { ApiError } from './errors.js';
 import { limit, type Spawner } from './exec.js';
-import { checkKey, missingOf, type Jira } from './jira.js';
+import { checkKey, type Jira } from './jira.js';
 import { allowedFields, checkChanges, parseProposal, splitChanges, SUGGEST_SCHEMA, systemPrompt, userPrompt, type PromptContext } from './suggest.js';
 
 const LOG_KEEP = 512 * 1024;
@@ -55,7 +57,7 @@ export class Agents {
   readonly #now: () => Date;
   readonly #runs = new Map<string, Entry>();
   readonly #slot = limit(AT_ONCE);
-  #polled = 0;
+  #tasks: { at: number; value: Promise<Map<string, IssueTask> | null> } | null = null;
 
   constructor(deps: AgentsDeps) {
     this.#d = deps;
@@ -102,7 +104,7 @@ export class Agents {
     if (req.mode === 'ask' && !req.instruction.trim()) throw new ApiError('bad_params', 'say what you ask the agent to do');
     const jira = await this.#d.jira();
     const issue = await jira.issue(req.key, req.board);
-    const fields: Check[] = req.mode === 'fill' ? (req.fields.length ? req.fields : missingOf(issue, ['description', 'acceptance', 'estimate', 'components', 'labels', 'priority'])) : [];
+    const fields: Check[] = req.mode === 'fill' ? (req.fields.length ? req.fields : missing(issue, AGENT_CHECKS)) : [];
     const allowed = allowedFields(req.mode, fields);
     if (req.mode === 'fill' && allowed.size <= 1) throw new ApiError('nothing_to_fill', `${req.key} has nothing empty an agent fills: ask it in words instead`);
     const e = this.#entry({ kind: 'suggest', engine: 'claude', issue: { key: issue.key, summary: issue.summary, url: issue.url }, mode: req.mode }, req.board);
@@ -173,17 +175,33 @@ export class Agents {
     const jira = await this.#d.jira();
     const issue = await jira.issue(key);
     const started = await cs.start({ url: issue.url, scenario });
+    this.#tasks = null;
     const e = this.#entry({ kind: 'task', engine: 'claudestrator', issue: { key: issue.key, summary: issue.summary, url: issue.url }, scenario, taskId: started.taskId, state: 'running', status: `${started.running ? 'goes on' : 'started'} in Claudestrator (${scenario})` }, null);
     return e.run;
   }
 
-  /** The runs, Claudestrator's tasks among them asked for their state at most every few seconds. */
+  /** Claudestrator's tasks, asked for at most every few seconds; null: it did not say. */
+  #readTasks(): Promise<Map<string, IssueTask> | null> {
+    if (!this.#tasks || Date.now() - this.#tasks.at >= (this.#d.pollMs ?? POLL_MS)) this.#tasks = { at: Date.now(), value: this.#d.claudestrator?.tasks().catch(() => null) ?? Promise.resolve(null) };
+    return this.#tasks.value;
+  }
+
+  /** One task an issue: the one at work or waiting for you, else the one that changed last. */
+  async tasks(): Promise<IssueTask[]> {
+    const byKey = new Map<string, IssueTask>();
+    const atWork = (t: IssueTask): boolean => t.state === 'waiting' || t.state === 'running';
+    for (const t of (await this.#readTasks())?.values() ?? []) {
+      const had = byKey.get(t.key);
+      if (t.key && (!had || (atWork(t) && !atWork(had)))) byKey.set(t.key, t);
+    }
+    return [...byKey.values()];
+  }
+
+  /** The runs, Claudestrator's tasks among them with their state there. */
   async list(): Promise<Run[]> {
-    const cs = this.#d.claudestrator;
     const watched = [...this.#runs.values()].filter((e) => e.run.engine === 'claudestrator' && e.run.state === 'running');
-    if (cs && watched.length && Date.now() - this.#polled >= (this.#d.pollMs ?? POLL_MS)) {
-      this.#polled = Date.now();
-      const tasks = await cs.tasks().catch(() => null);
+    if (watched.length) {
+      const tasks = await this.#readTasks();
       for (const e of watched) {
         const t = tasks?.get(e.run.taskId ?? '');
         if (!t) continue;

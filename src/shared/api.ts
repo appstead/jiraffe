@@ -242,6 +242,43 @@ export interface Run {
   endedAt?: string;
 }
 
+/** A step of a Claudestrator task, done or to come: an agent's (in a repository), or yours. */
+export interface TaskStep {
+  kind: string;
+  status: string;
+  agent: string;
+  repo: string;
+}
+
+/** A Claudestrator task of an issue, whoever started it: its card shows how far it is. */
+export interface IssueTask {
+  key: string;
+  taskId: string;
+  state: 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+  /** Its status in Claudestrator's words: "Plan approval", "Running", "PRs opened". */
+  status: string;
+  steps: TaskStep[];
+  /** The pull requests it opened, by repository. */
+  prs: Record<string, string>;
+}
+
+/** Something the plugin has for you, shown in Claudestrator's Home; `page` and `id` are where it opens. */
+export interface NewsItem {
+  page: 'board' | 'mine';
+  id: string;
+  title: string;
+  text: string;
+  action: string;
+}
+
+/** The answer to `GET /claudestrator/news`. `you`: it waits for you; `run`: an agent is at it. */
+export interface News {
+  title: string;
+  count: number;
+  tone: 'you' | 'run' | 'plain';
+  items: NewsItem[];
+}
+
 export interface Scenario {
   id: string;
   label: string;
@@ -293,6 +330,8 @@ export interface Methods {
   scenarios: { params: Record<string, never>; result: Scenario[] };
   startTask: { params: { key: string; scenario: string }; result: Run };
   runs: { params: Record<string, never>; result: Run[] };
+  /** Claudestrator's tasks of issues, one an issue: the one at work, else the last. Empty without Claudestrator. */
+  tasks: { params: Record<string, never>; result: IssueTask[] };
   runLog: { params: { id: string; from: number }; result: { text: string; next: number } };
   stopRun: { params: { id: string }; result: null };
   applyRun: { params: { id: string; changes: Proposed[]; confirmed: boolean }; result: { run: Run; outcomes: Outcome[] } };

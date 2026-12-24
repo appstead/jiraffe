@@ -7,6 +7,7 @@ import type { Agents } from './agents.js';
 import { ApiError } from './errors.js';
 import { checkKey } from './jira.js';
 import { arr, obj } from './narrow.js';
+import type { NewsReader } from './news.js';
 import type { PrefsStore } from './prefs.js';
 
 export type Handlers = { [M in Method]: (params: unknown) => Promise<Methods[M]['result']> };
@@ -119,10 +120,17 @@ export interface HandlerDeps {
   agents: Agents;
   tools: () => Promise<Tools>;
   prefs: PrefsStore;
+  news: Pick<NewsReader, 'forget'>;
 }
 
-export function handlers({ root, version, account, agents, tools, prefs }: HandlerDeps): Handlers {
+export function handlers({ root, version, account, agents, tools, prefs, news }: HandlerDeps): Handlers {
   const jira = () => account.jira();
+  /** Once it changed something your cards show: they are news no more, or are now. */
+  const thenForget = async <T>(change: Promise<T>): Promise<T> => {
+    const done = await change;
+    news.forget();
+    return done;
+  };
   return {
     overview: async () => {
       const [t, connection, kept] = await Promise.all([tools(), account.connection(), prefs.load()]);
@@ -135,11 +143,11 @@ export function handlers({ root, version, account, agents, tools, prefs }: Handl
     },
     connect: async (p) => {
       const o = obj(p);
-      return account.connect({ site: str(o, 'site'), email: str(o, 'email'), token: text(o, 'token', { max: 1000 }) });
+      return thenForget(account.connect({ site: str(o, 'site'), email: str(o, 'email'), token: text(o, 'token', { max: 1000 }) }));
     },
     disconnect: async (p) => {
       confirmed(obj(p), 'disconnecting');
-      return account.disconnect();
+      return thenForget(account.disconnect());
     },
     boards: async (p) => (await jira()).boards(text(obj(p), 'query', { max: 100, empty: true })),
     board: async (p) => {
@@ -154,15 +162,15 @@ export function handlers({ root, version, account, agents, tools, prefs }: Handl
     },
     move: async (p) => {
       const o = obj(p);
-      return { status: await (await jira()).move(checkKey(str(o, 'key', 40)), stringList(o['statuses'], 100)) };
+      return { status: await thenForget((await jira()).move(checkKey(str(o, 'key', 40)), stringList(o['statuses'], 100))) };
     },
     transition: async (p) => {
       const o = obj(p);
-      return { status: await (await jira()).transition(checkKey(str(o, 'key', 40)), str(o, 'id', 40)) };
+      return { status: await thenForget((await jira()).transition(checkKey(str(o, 'key', 40)), str(o, 'id', 40))) };
     },
     update: async (p) => {
       const o = obj(p);
-      return (await jira()).update(checkKey(str(o, 'key', 40)), fieldEdits(o['edits']), boardId(o));
+      return thenForget((await jira()).update(checkKey(str(o, 'key', 40)), fieldEdits(o['edits']), boardId(o)));
     },
     comment: async (p) => {
       const o = obj(p);
@@ -181,12 +189,13 @@ export function handlers({ root, version, account, agents, tools, prefs }: Handl
       return agents.startTask({ key: checkKey(str(o, 'key', 40)), scenario: str(o, 'scenario', 100) });
     },
     runs: async () => agents.list(),
+    tasks: async () => agents.tasks(),
     runLog: async (p) => agents.log(str(obj(p), 'id', 40), Number(obj(p)['from']) || 0),
     stopRun: async (p) => (await agents.stop(str(obj(p), 'id', 40)), null),
     applyRun: async (p) => {
       const o = obj(p);
       confirmed(o, 'writing the agent\'s changes to Jira');
-      return agents.apply(str(o, 'id', 40), o['changes']);
+      return thenForget(agents.apply(str(o, 'id', 40), o['changes']));
     },
     dismissRun: async (p) => (agents.dismiss(str(obj(p), 'id', 40)), null),
   };

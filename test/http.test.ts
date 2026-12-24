@@ -29,7 +29,7 @@ test('http: the token, the Host header and the method decide; failures come back
       throw new ApiError('jira_not_found', 'no such issue');
     },
   } as unknown as Handlers;
-  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: () => undefined });
+  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: () => undefined, news: async () => null });
   try {
     const t = { 'x-jiraffe-token': 'secret-token' };
     assert.equal((await request({ port: s.port, path: '/api/overview' })).status, 403, 'no token');
@@ -51,7 +51,7 @@ test('http: a request any page or process can send (`//`, a token of other bytes
   const ui = tmp('jiraffe-ui-');
   write(ui, 'index.html', '<!doctype html>');
   const handlers = { overview: async () => ({ root: '/r', version: '1', tools: { claude: true, claudestrator: null } }) } as unknown as Handlers;
-  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: () => undefined });
+  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: () => undefined, news: async () => null });
   try {
     assert.equal((await request({ port: s.port, path: '//', method: 'GET' })).status, 400);
     assert.equal((await request({ port: s.port, path: '/api/overview', headers: { 'x-jiraffe-token': 'secret-tokeñ' } })).status, 403, 'as many characters, more bytes');
@@ -72,7 +72,7 @@ test('http: a body too large, not JSON, or a failure of its own is answered with
     },
     board: async () => ({ n: 1n }),
   } as unknown as Handlers;
-  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: (l) => logged.push(l) });
+  const s = await serve({ handlers, uiDir: ui, token: 'secret-token', port: 0, log: (l) => logged.push(l), news: async () => null });
   try {
     const t = { 'x-jiraffe-token': 'secret-token' };
     const api = async (path: string, body = '{}') => request({ port: s.port, path, headers: t, body });
@@ -93,6 +93,22 @@ test('http: a body too large, not JSON, or a failure of its own is answered with
     assert.equal((await request({ port: s.port, path: '/App.JS', method: 'GET' })).status, 404, 'a name of other characters');
     assert.equal((await request({ port: s.port, path: '/notes.txt', method: 'GET' })).status, 404, 'a type it does not serve');
     assert.equal((await api('/api/overview')).status, 200, 'still serving');
+  } finally {
+    await s.close();
+  }
+});
+
+test('http: the news is Claudestrator\'s to ask for, with the session token; the page\'s typeface is served', async () => {
+  const ui = tmp('jiraffe-ui-');
+  write(ui, 'onest-latin.woff2', 'font');
+  const said = { title: '1 proposal to look at', count: 1, tone: 'you' as const, items: [] };
+  const s = await serve({ handlers: {} as Handlers, uiDir: ui, token: 'secret-token', port: 0, log: () => undefined, news: async () => said });
+  try {
+    const news = (headers: Record<string, string>) => request({ port: s.port, path: '/claudestrator/news', method: 'GET', headers });
+    assert.equal((await news({})).status, 403);
+    assert.deepEqual(JSON.parse((await news({ 'x-claudestrator-token': 'secret-token' })).text), said);
+    const font = await request({ port: s.port, path: '/onest-latin.woff2', method: 'GET' });
+    assert.deepEqual([font.status, font.headers['content-type']], [200, 'font/woff2']);
   } finally {
     await s.close();
   }

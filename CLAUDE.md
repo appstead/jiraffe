@@ -52,10 +52,11 @@ three are set; `JIRAFFE_ROOT` is the workspace grounded agents read; `JIRAFFE_CL
 
 ```
 src/cli.ts            jiraffe [--root] [--port] [--no-open] | jiraffe serve --embed (for Claudestrator)
-src/shared/           what server and page share: the API contract (types), ADF types, checks and models, the theme
+src/shared/           what server and page share: the API contract (types), ADF types, checks and models, words, the theme
 src/server/           http + token, account + credentials, jira-http + jira (REST, parsers), adf + issue-text
-                      (ADF ↔ Markdown), agents + claude + suggest (proposals), claudestrator (its CLI)
-src/ui/               the page: Preact; board, issue drawer, agent dialogs, runs panel; styles.css with --jf-* tokens
+                      (ADF ↔ Markdown), agents + claude + suggest (proposals), claudestrator (its CLI), news (for its Home)
+src/ui/               the page: Preact; board + boards, issue drawer, agent dialogs, runs bar, task (Claudestrator's, on a
+                      card), setup (steps left), host (what Claudestrator's header is told); styles.css with --jf-* tokens
 library.yaml, prompts/ the Claudestrator plugin (menu "Jira", pages board and mine) and its ticket-groomer scenario
 test/                 node:test against a fake Jira (fetch) and a fake claude; test/ui/ with happy-dom
 ```

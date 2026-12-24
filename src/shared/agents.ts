@@ -9,18 +9,18 @@ export const MODELS: readonly { id: string; label: string }[] = [
 ];
 export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
-/** Every check, in the order a card and the settings show them, with its words. */
-export const CHECKS: readonly { id: Check; label: string; missing: string }[] = [
-  { id: 'description', label: 'Description', missing: 'no description' },
-  { id: 'acceptance', label: 'Acceptance criteria', missing: 'no AC' },
-  { id: 'estimate', label: 'Estimate', missing: 'no estimate' },
-  { id: 'components', label: 'Components', missing: 'no component' },
-  { id: 'labels', label: 'Labels', missing: 'no labels' },
-  { id: 'assignee', label: 'Assignee', missing: 'unassigned' },
-  { id: 'priority', label: 'Priority', missing: 'no priority' },
-  { id: 'fixVersions', label: 'Fix versions', missing: 'no fix version' },
-  { id: 'dueDate', label: 'Due date', missing: 'no due date' },
-  { id: 'parent', label: 'Parent / epic', missing: 'no epic' },
+/** Every check, in the order a card and the settings show them, with its name. */
+export const CHECKS: readonly { id: Check; label: string }[] = [
+  { id: 'description', label: 'Description' },
+  { id: 'acceptance', label: 'Acceptance criteria' },
+  { id: 'estimate', label: 'Estimate' },
+  { id: 'components', label: 'Components' },
+  { id: 'labels', label: 'Labels' },
+  { id: 'assignee', label: 'Assignee' },
+  { id: 'priority', label: 'Priority' },
+  { id: 'fixVersions', label: 'Fix versions' },
+  { id: 'dueDate', label: 'Due date' },
+  { id: 'parent', label: 'Parent / epic' },
 ];
 export const CHECK_IDS: readonly Check[] = CHECKS.map((c) => c.id);
 

@@ -32,7 +32,7 @@ test('app: the board is its columns with their cards, and a card says what it la
   assert.deepEqual([...document.querySelectorAll('.column-name')].map((e) => e.textContent), ['To Do', 'In Progress', 'Done']);
   assert.ok(within(column('In Progress')).getByText('Fix login'));
   const fix = document.querySelector('[data-key="ACME-2"]')!;
-  assert.deepEqual([...fix.querySelectorAll('.miss')].map((e) => e.textContent), ['no estimate']);
+  assert.deepEqual([...fix.querySelectorAll('.miss')].map((e) => e.textContent), ['Estimate']);
   absent(document.querySelector('[data-key="ACME-1"] .miss'), 'a complete card\'s chips');
   absent(document.querySelector('.jcard-menu'), 'a card\'s Claudestrator menu, outside Claudestrator');
   assert.equal(document.title, 'Board · jiraffe');
@@ -71,8 +71,8 @@ test('app: a proposal is reviewed and applied only with what was picked', async 
   server.set({
     applyRun: ({ id }) => ({ run: run({ id, state: 'applied' }), outcomes: [{ what: 'estimate', ok: true, message: 'estimate saved' }] }),
   });
-  fireEvent.click(document.querySelector('.runs-head')!);
-  fireEvent.click(await screen.findByRole('button', { name: 'Review…' }));
+  assert.ok(await screen.findByText('An estimate of 3 points and a comment. Nothing is written to Jira until you apply it.'));
+  fireEvent.click(screen.getByRole('button', { name: 'Look and apply' }));
   const dialog = await screen.findByRole('dialog', { name: 'ACME-2: what the agent proposes' });
   assert.ok(within(dialog).getByText('From the summary.'));
   fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Comment' }));

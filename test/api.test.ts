@@ -15,7 +15,7 @@ function deps(over: { agents?: Partial<Agents>; account?: Partial<Account>; pref
   const seen: string[] = [];
   const agents = { apply: async () => (seen.push('apply'), { run: {} as never, outcomes: [] }), suggest: async (r: unknown) => (seen.push(JSON.stringify(r)), {} as never), ...over.agents } as unknown as Agents;
   const account = { disconnect: async () => (seen.push('disconnect'), { site: null, email: null, from: null, me: null }), ...over.account } as unknown as Account;
-  return { h: handlers({ root: '/ws', version: '1', account, agents, tools: async () => ({ claude: true, claudestrator: null }), prefs: over.prefs ?? new PrefsStore({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jiraffe-api-')), 'prefs.json') }) }), seen };
+  return { h: handlers({ root: '/ws', version: '1', account, agents, tools: async () => ({ claude: true, claudestrator: null }), prefs: over.prefs ?? new PrefsStore({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jiraffe-api-')), 'prefs.json') }), news: { forget: () => void seen.push('news') } }), seen };
 }
 
 const refused = (code: string) => (e: unknown) => e instanceof ApiError && e.code === code;
@@ -27,7 +27,7 @@ test('api: applying an agent\'s changes and disconnecting need the page\'s confi
   assert.deepEqual(seen, []);
   await h.applyRun({ id: 'r1', changes: [], confirmed: true });
   await h.disconnect({ confirmed: true });
-  assert.deepEqual(seen, ['apply', 'disconnect']);
+  assert.deepEqual(seen, ['apply', 'news', 'disconnect', 'news']);
 });
 
 test('api: a suggestion request is narrowed: its key, mode, checks, model and board', async () => {
